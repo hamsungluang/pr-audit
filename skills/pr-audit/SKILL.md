@@ -27,11 +27,11 @@ description: 推送前的分维度 PR 自审。用户说「自审」「pr-audit�
 
 ### 阶段 0：上下文
 
-1. 运行 `node <skill>/scripts/context.mjs --repo <仓库> --out <tmp> [--pr-base <目标分支>]`（`--pr-base` 见第 3 步，先不带它跑也可以）。
+1. `git fetch origin <基线分支>`（基线分支见配置的 `baseBranch`；还不知道配置时先 fetch 仓库默认分支）。
+2. 运行 `node <skill>/scripts/context.mjs --repo <仓库> --out <tmp> [--pr-base <目标分支>]`（`--pr-base` 见第 3 步，先不带它跑也可以）。
    - 退出码 3：当前仓库没有配置，告诉用户先运行 `pr-audit init`，结束。
    - 退出码 2：按 stderr 提示处理（通常是先 `git fetch origin <基线分支>`），处理后重跑。
-2. `git fetch origin <基线分支>`（基线分支见 `profile.json` 的 `baseBranch`）。
-3. 有 PR 号时，通过 Gitea 只读读取 PR 正文、全部评论和目标分支；目标分支不是基线分支时，带 `--pr-base <目标分支>` 重跑第 1 步，这样叠层 PR 只审本层。PR 正文存为 `<tmp>/pr-body.md`。
+3. 有 PR 号时，通过 Gitea 只读读取 PR 正文、全部评论和目标分支；目标分支不是基线分支时，先 `git fetch origin <目标分支>`，再带 `--pr-base <目标分支>` 重跑第 2 步，这样叠层 PR 只审本层。PR 正文存为 `<tmp>/pr-body.md`。
 4. 找关联 issue：依次看参数 `--issue`、分支名、PR 正文、commit 信息中的 `#N`。读取 issue 正文和全部评论；属于某个 Epic 时，读取 Epic 中与本次改动相关的裁决。把 PR 正文、issue、裁决写入 `<tmp>/intent.md`。
 5. 读 `<tmp>/context.json`：`noChanges` 为 true 时告诉用户没有可审的改动，结束。
 
@@ -50,7 +50,9 @@ description: 推送前的分维度 PR 自审。用户说「自审」「pr-audit�
 
 ### 阶段 3：验证
 
-把 `readers/verifier.md` 交给验证者，附上全部 `<tmp>/readers/*.jsonl`、`<tmp>/checks.json` 和 `<tmp>` 路径。
+把 `readers/verifier.md` 交给验证者，附上全部 `<tmp>/readers/*.jsonl`、`<tmp>/checks.json` 和 `<tmp>` 路径。某个读者没有交回结果文件，或文件最后一行不是 `{"done":true,…}` 时，告诉验证者把这个读者列进「未能执行」。
+
+验证者返回后，以及流程在任何一步中断时，都运行 `git worktree list`：`<tmp>/mut` 还在就执行 `git worktree remove --force <tmp>/mut`。
 
 ### 输出
 
