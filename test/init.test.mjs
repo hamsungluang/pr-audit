@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync , mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -31,6 +31,21 @@ test('TypeScript repo with vitest, changesets and linked rules', () => {
   assert.ok(profile.rulesFiles.includes('AGENTS.md'));
   assert.ok(profile.rulesFiles.includes('docs/a.md'));
   assert.equal(profile.checks['history-wording'], undefined);
+});
+
+test('JS repo without installed deps installs them in the temp worktree, without git hooks', () => {
+  const r = makeRepo({ remote: 'https://git.example.com/acme/web.git' });
+  r.commit({ 'package.json': JSON.stringify({ name: 'web', devDependencies: { vitest: '^5' } }), 'pnpm-lock.yaml': 'lockfileVersion: 9\n' }, 'chore: setup');
+  const { profile } = init(r.dir);
+  assert.deepEqual(profile.test.setup, ['HUSKY=0 pnpm install --frozen-lockfile --prefer-offline']);
+});
+
+test('JS repo with installed deps links them', () => {
+  const r = makeRepo({ remote: 'https://git.example.com/acme/web.git' });
+  r.commit({ 'package.json': JSON.stringify({ name: 'web', devDependencies: { vitest: '^5' } }), 'pnpm-lock.yaml': 'lockfileVersion: 9\n' }, 'chore: setup');
+  mkdirSync(join(r.dir, 'node_modules'));
+  const { profile } = init(r.dir);
+  assert.match(profile.test.setup[0], /^ln -sfn .*\/node_modules node_modules$/);
 });
 
 test('Python repo uses pytest and has no changeset check', () => {

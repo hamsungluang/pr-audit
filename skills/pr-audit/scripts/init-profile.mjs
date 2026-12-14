@@ -32,12 +32,21 @@ function rulesFiles(repo) {
   return out;
 }
 
+/** Link the checkout's installed deps; with none installed, install into the temp worktree with git hooks off (HUSKY=0) so the shared git config is left alone. */
+function jsSetup(repo) {
+  if (existsSync(join(repo, 'node_modules'))) return `ln -sfn ${resolve(repo)}/node_modules node_modules`;
+  if (existsSync(join(repo, 'pnpm-lock.yaml'))) return 'HUSKY=0 pnpm install --frozen-lockfile --prefer-offline';
+  if (existsSync(join(repo, 'yarn.lock'))) return 'HUSKY=0 yarn install --frozen-lockfile';
+  if (existsSync(join(repo, 'package-lock.json'))) return 'HUSKY=0 npm ci';
+  return `ln -sfn ${resolve(repo)}/node_modules node_modules`;
+}
+
 function testCommand(repo) {
   const pkgFile = join(repo, 'package.json');
   if (existsSync(pkgFile)) {
     const pkg = JSON.parse(readFileSync(pkgFile, 'utf8'));
     const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-    const setup = [`ln -sfn ${resolve(repo)}/node_modules node_modules`];
+    const setup = [jsSetup(repo)];
     if (deps.vitest) return { setup, focused: './node_modules/.bin/vitest run {files}', runner: 'vitest' };
     if (deps.jest) return { setup, focused: './node_modules/.bin/jest {files}', runner: 'jest' };
   }
