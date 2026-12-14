@@ -1,0 +1,13 @@
+{
+  "name": "pr-audit",
+  "version": "0.1.0",
+  "description": "Multi-reader pre-push PR self-review with per-repository profiles.",
+  "author": { "name": "lianghaoxing" },
+  "keywords": ["code-review", "pull-request", "self-review"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "PR Audit",
+    "shortDescription": "Pre-push multi-reader PR self-review",
+    "category": "Developer Tools"
+  }
+}

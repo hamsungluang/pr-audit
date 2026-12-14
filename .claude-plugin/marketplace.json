@@ -1,0 +1,13 @@
+{
+  "name": "pr-audit",
+  "description": "Local marketplace for the pr-audit plugin.",
+  "owner": { "name": "lianghaoxing" },
+  "plugins": [
+    {
+      "name": "pr-audit",
+      "description": "Multi-reader pre-push PR self-review with per-repository profiles.",
+      "version": "0.1.0",
+      "source": "./"
+    }
+  ]
+}
