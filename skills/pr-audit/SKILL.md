@@ -44,7 +44,7 @@ description: 推送前的分维度 PR 自审。用户说「自审」「pr-audit�
 对 `context.json` 的 `readers` 中的每个读者：
 - 读者文件先找 `<skill>/readers/<读者>.md`，找不到再找配置目录的 `readers/<读者>.md`。通用读者有 `readers/test-strength.md`、`readers/text-impl.md`、`readers/sibling-reuse.md`、`readers/correctness.md`、`readers/rules-compliance.md`。
 - 交给读者：读者文件全文、`<tmp>` 路径（其中有 `context.json`、`rules.md`、`intent.md`）、配置目录中 `patterns.md` 的路径、`profile.json` 中的 `test` 配置（测试区分力读者需要）。
-- 读者的输出存为 `<tmp>/readers/<读者>.jsonl`。
+- 读者自己把结果写进 `<tmp>/readers/<读者>.jsonl`（每条发现一行，最后一行是 `{"done":true,…}`）；调度方派发时把这个路径告诉它。
 
 测试区分力读者做变异实测时，只能在 `<tmp>` 下的临时 worktree 里修改代码，无论成败都要执行 `git worktree remove --force` 清理。
 
