@@ -1,6 +1,7 @@
 import { isProseLine } from '../prose.mjs';
 
-const COUNT_RE = /[一二两三四五六七八九十\d]+\s*(?:处|个端点|个接口|个字段|条)/;
+/** A lone 一 before the unit is an article (记一条日志、这一处), not a count; 十一 and digits still count. */
+const COUNT_RE = /(?<![一二两三四五六七八九十\d])(?:\d+|(?!一\s*(?:处|个|条))[一二两三四五六七八九十]+)\s*(?:处|个端点|个接口|个字段|条)/;
 const FORWARD_RE = /下一(?:层|个)\s*PR|上层\s*PR|下层\s*PR/;
 const CLAIM_RE = /实测|已验证|与此前.{0,10}一致/;
 const SOURCE_RE = /\d{4}-\d{2}-\d{2}|https?:\/\/|#\d+/;

@@ -33,6 +33,14 @@ test('hardcoded-count flags counts and forward references in prose only', () => 
   assert.equal(c(ctx([])).status, 'pass');
 });
 
+test('hardcoded-count ignores a single 一 used as an article', () => {
+  const c = CHECKS['hardcoded-count'];
+  assert.equal(n(c(ctx([['src/a.ts', '// 每个桶记一条 warn']]))), 0);
+  assert.equal(n(c(ctx([['src/a.ts', '// 只在这一处签发']]))), 0);
+  assert.equal(n(c(ctx([['docs/a.md', '- 读路径共十一条']]))), 1);
+  assert.equal(n(c(ctx([['docs/a.md', '- 共 1 个端点']]))), 1);
+});
+
 test('unsourced-claim requires a date, link or reference on the same line', () => {
   const c = CHECKS['unsourced-claim'];
   assert.equal(n(c(ctx([['src/a.ts', '// 与此前实测一致']]))), 1);
