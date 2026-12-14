@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-export const CORE_READERS = Object.freeze(['test-strength', 'text-impl', 'sibling-reuse', 'correctness', 'rules-compliance']);
+export const CORE_READERS = Object.freeze(['test-strength', 'text-impl', 'text-quality', 'sibling-reuse', 'correctness', 'rules-compliance']);
 /** design-scope has no reader: reported as uncovered, still counted in backtest recall. */
 export const CORE_DIMENSIONS = Object.freeze([...CORE_READERS, 'design-scope']);
 

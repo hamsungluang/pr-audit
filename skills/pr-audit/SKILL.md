@@ -1,6 +1,6 @@
 ---
 name: pr-audit
-description: 推送前的分维度 PR 自审。用户说「自审」「pr-audit」「推送前帮我审一下」，或在已配置的仓库里准备提交 PR 时使用：先跑确定性检查，再按维度派专项读者（测试区分力含变异实测、文案与实现、同类复用、正确性、仓库规则及仓库专有读者），最后逐条验证，只在对话里输出分级清单。也用于 init（为新仓库生成配置）、learn（把真实 review 补进清单）、backtest（用历史 PR 测召回）。
+description: 推送前的分维度 PR 自审。用户说「自审」「pr-audit」「推送前帮我审一下」，或在已配置的仓库里准备提交 PR 时使用：先跑确定性检查，再按维度派专项读者（测试区分力含变异实测、文案与实现一致、文案质量、同类复用、正确性、仓库规则及仓库专有读者），最后逐条验证，只在对话里输出分级清单。也用于 init（为新仓库生成配置）、learn（把真实 review 补进清单）、backtest（用历史 PR 测召回）。
 ---
 
 # pr-audit
@@ -42,7 +42,7 @@ description: 推送前的分维度 PR 自审。用户说「自审」「pr-audit�
 ### 阶段 2：专项读者
 
 对 `context.json` 的 `readers` 中的每个读者：
-- 读者文件先找 `<skill>/readers/<读者>.md`，找不到再找配置目录的 `readers/<读者>.md`。通用读者有 `readers/test-strength.md`、`readers/text-impl.md`、`readers/sibling-reuse.md`、`readers/correctness.md`、`readers/rules-compliance.md`。
+- 读者文件先找 `<skill>/readers/<读者>.md`，找不到再找配置目录的 `readers/<读者>.md`。通用读者有 `readers/test-strength.md`、`readers/text-impl.md`（文案与实现一致）、`readers/text-quality.md`（文案质量）、`readers/sibling-reuse.md`、`readers/correctness.md`、`readers/rules-compliance.md`。
 - 交给读者：读者文件全文、`<tmp>` 路径（其中有 `context.json`、`rules.md`、`intent.md`）、配置目录中 `patterns.md` 的路径、`profile.json` 中的 `test` 配置（测试区分力读者需要）。
 - 读者自己把结果写进 `<tmp>/readers/<读者>.jsonl`（每条发现一行，最后一行是 `{"done":true,…}`）；调度方派发时把这个路径告诉它。
 
@@ -61,7 +61,7 @@ description: 推送前的分维度 PR 自审。用户说「自审」「pr-audit�
 ## init：为当前仓库生成配置
 
 1. 运行 `node <skill>/scripts/init-profile.mjs --repo <仓库> --out $PR_AUDIT_HOME/profiles/<owner>__<repo>.draft`，把它的 stdout（探测结果）展示给用户。
-2. 通过 Gitea 只读读取该仓库最近约 30 个已合并 PR 的 review，只取作者以外的人写的，逐条写成 `findings.jsonl` 草稿。每行字段：`pr, reviewId, reviewer, round, commitId, fid, dimension, severity, summary, url, excludeFromRecall`。维度取 `test-strength`、`text-impl`、`sibling-reuse`、`correctness`、`rules-compliance`、`design-scope`。
+2. 通过 Gitea 只读读取该仓库最近约 30 个已合并 PR 的 review，只取作者以外的人写的，逐条写成 `findings.jsonl` 草稿。每行字段：`pr, reviewId, reviewer, round, commitId, fid, dimension, severity, summary, url, excludeFromRecall`。维度取 `test-strength`、`text-impl`、`text-quality`、`sibling-reuse`、`correctness`、`rules-compliance`、`design-scope`。
 3. 按维度归纳出 `patterns.md` 草稿：每个维度一节 `## <维度>`，每条写成 `- 检查项：…（例：#PR号 F编号）`。某个维度没有历史数据时，写一条通用检查项，不引用 PR。
 4. 把三份草稿交给用户确认和修改。确认后把目录从 `.draft` 改名为正式名，运行 `node <skill>/scripts/lint-profiles.mjs --key <owner>__<repo>`，直到退出码为 0。`$PR_AUDIT_HOME` 是 git 仓库时提交一次。
 
