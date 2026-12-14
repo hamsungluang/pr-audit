@@ -22,3 +22,11 @@ test('marketplace points at the repo itself and codex lists the skills dir', () 
   assert.equal(codex.skills, './skills/');
   assert.ok(existsSync(root + 'skills/pr-audit/SKILL.md'));
 });
+
+test('codex marketplace lists the plugin from the repo root', () => {
+  const m = json('.agents/plugins/marketplace.json');
+  assert.equal(m.name, 'pr-audit');
+  assert.equal(m.plugins[0].name, 'pr-audit');
+  assert.equal(m.plugins[0].source.source, 'local');
+  assert.equal(m.plugins[0].source.path, './');
+});
