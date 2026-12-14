@@ -1,6 +1,6 @@
 ---
 name: pr-audit
-description: 推送前的分维度 PR 自审。用户说「自审」「pr-audit」「推送前帮我审一下」，或在已配置的仓库里准备提交 PR 时使用：先跑确定性检查，再按维度派专项读者（测试区分力含变异实测、文案与实现一致、文案质量、同类复用、正确性、仓库规则及仓库专有读者），最后逐条验证，只在对话里输出分级清单。也用于 init（为新仓库生成配置）、learn（把真实 review 补进清单）、backtest（用历史 PR 测召回）。
+description: 推送前的分维度 PR 自审。用户说「自审」「pr-audit」「推送前帮我审一下」，或在已配置的仓库里准备提交 PR 时使用：先跑确定性检查，再按维度派专项读者（测试区分力含变异实测、文案与实现一致、文案质量、同类复用、正确性、仓库规则、设计与范围及仓库专有读者），最后逐条验证，只在对话里输出分级清单。也用于 init（为新仓库生成配置）、learn（把真实 review 补进清单）、backtest（用历史 PR 测召回）。
 ---
 
 # pr-audit
@@ -42,7 +42,7 @@ description: 推送前的分维度 PR 自审。用户说「自审」「pr-audit�
 ### 阶段 2：专项读者
 
 对 `context.json` 的 `readers` 中的每个读者：
-- 读者文件先找 `<skill>/readers/<读者>.md`，找不到再找配置目录的 `readers/<读者>.md`。通用读者有 `readers/test-strength.md`、`readers/text-impl.md`（文案与实现一致）、`readers/text-quality.md`（文案质量）、`readers/sibling-reuse.md`、`readers/correctness.md`、`readers/rules-compliance.md`。
+- 读者文件先找 `<skill>/readers/<读者>.md`，找不到再找配置目录的 `readers/<读者>.md`。通用读者有 `readers/test-strength.md`、`readers/text-impl.md`（文案与实现一致）、`readers/text-quality.md`（文案质量）、`readers/sibling-reuse.md`、`readers/correctness.md`、`readers/rules-compliance.md`、`readers/design-scope.md`（设计与范围）。
 - 交给读者：读者文件全文、`<tmp>` 路径（其中有 `context.json`、`rules.md`、`intent.md`）、配置目录中 `patterns.md` 的路径、`profile.json` 中的 `test` 配置（测试区分力读者需要）。
 - 读者自己把结果写进 `<tmp>/readers/<读者>.jsonl`（每条发现一行，最后一行是 `{"done":true,…}`）；调度方派发时把这个路径告诉它。
 

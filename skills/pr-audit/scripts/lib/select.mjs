@@ -4,7 +4,7 @@ const SOURCE_EXT = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|vue|py|go|rs|java|kt|sql|
 const TEST_PATH = /(?:^|\/)(?:test|tests|__tests__)\/|\.(?:spec|test)\.[^./]+$|(?:^|\/)test_[^/]*\.py$|_test\.py$/;
 const DOC_PATH = /\.md$|^\.changeset\//;
 
-const SOURCE_READERS = ['correctness', 'sibling-reuse', 'test-strength', 'text-impl', 'text-quality', 'rules-compliance'];
+const SOURCE_READERS = ['correctness', 'sibling-reuse', 'test-strength', 'text-impl', 'text-quality', 'rules-compliance', 'design-scope'];
 const TEST_READERS = ['test-strength', 'rules-compliance'];
 const DOC_READERS = ['text-impl', 'text-quality', 'rules-compliance'];
 const OTHER_READERS = ['rules-compliance'];

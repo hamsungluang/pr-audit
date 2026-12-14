@@ -44,7 +44,7 @@ export function lintProfile(dir, { requireRound1 = [] } = {}) {
       if (h) { current = h[1]; sections.set(current, 0); }
       else if (current && line.startsWith('- ')) sections.set(current, sections.get(current) + 1);
     }
-    for (const d of dimensions.filter((x) => x !== 'design-scope')) {
+    for (const d of dimensions) {
       if (!sections.get(d)) issues.push(`patterns.md: section "## ${d}" missing or empty`);
     }
     if (existsSync(findingsFile)) {
