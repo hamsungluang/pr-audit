@@ -39,6 +39,9 @@ test('hardcoded-count ignores a single 一 used as an article', () => {
   assert.equal(n(c(ctx([['src/a.ts', '// 只在这一处签发']]))), 0);
   assert.equal(n(c(ctx([['docs/a.md', '- 读路径共十一条']]))), 1);
   assert.equal(n(c(ctx([['docs/a.md', '- 共 1 个端点']]))), 1);
+  const big = c(ctx([['docs/a.md', '- 每批 2,000 条']]));
+  assert.equal(n(big), 1);
+  assert.match(big.findings[0].message, /2,000 条/);
 });
 
 test('unsourced-claim requires a date, link or reference on the same line', () => {
