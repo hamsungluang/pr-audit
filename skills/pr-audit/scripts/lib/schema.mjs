@@ -39,3 +39,6 @@ export function readFindings(path, dimensions) {
   });
   return out;
 }
+
+/** Fixed sections every reader prompt (core or profile extra) must have. */
+export const READER_HEADINGS = Object.freeze(['## 输入', '## 只看什么', '## 怎么查', '## 不要报', '## 输出格式']);

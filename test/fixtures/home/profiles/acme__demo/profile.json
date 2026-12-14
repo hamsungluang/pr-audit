@@ -1,0 +1,11 @@
+{
+  "remotes": ["acme/demo"],
+  "gitea": { "host": "git.example.com", "owner": "acme", "repo": "demo" },
+  "baseBranch": "develop",
+  "rulesFiles": ["AGENTS.md"],
+  "topicRules": [{ "globs": ["db/**"], "readers": ["extra-one"], "docs": ["docs/db.md"] }],
+  "test": { "setup": [], "focused": "run {files}" },
+  "checks": { "hardcoded-count": {} },
+  "readers": { "extra": ["extra-one"] },
+  "dimensions": ["extra-one"]
+}

@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { CORE_READERS } from '../skills/pr-audit/scripts/lib/schema.mjs';
+import { CORE_READERS, READER_HEADINGS } from '../skills/pr-audit/scripts/lib/schema.mjs';
 
 const dir = new URL('../skills/pr-audit/readers/', import.meta.url).pathname;
 const read = (name) => readFileSync(dir + name, 'utf8');
-export const READER_HEADINGS = ['## 输入', '## 只看什么', '## 怎么查', '## 不要报', '## 输出格式'];
 
 for (const key of CORE_READERS) {
   test(`reader ${key} has the fixed sections and evidence contract`, () => {
