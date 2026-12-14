@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { git } from './lib/git.mjs';
+import { normalizeRemote, validateProfile } from './lib/profile.mjs';
+
+const MD_LINK = /\]\(([^)\s#]+\.md)(?:#[^)]*)?\)/g;
+
+function remoteHost(url) {
+  const m = /^[a-z+]+:\/\/(?:[^@/]+@)?([^/:]+)/i.exec(url) ?? /^[^@\s]+@([^:\s]+):/.exec(url);
+  return m ? m[1] : 'unknown';
+}
+
+function baseBranch(repo) {
+  try { return git(repo, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).trim().replace(/^origin\//, ''); } catch {}
+  try { git(repo, ['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/develop']); return 'develop'; } catch {}
+  return 'main';
+}
+
+function rulesFiles(repo) {
+  const out = [];
+  for (const top of ['AGENTS.md', 'CLAUDE.md']) {
+    if (!existsSync(join(repo, top))) continue;
+    out.push(top);
+    for (const [, link] of readFileSync(join(repo, top), 'utf8').matchAll(MD_LINK)) {
+      const rel = link.replace(/^\.\//, '');
+      if (/^https?:/.test(rel) || !rel.startsWith('docs/') || out.includes(rel)) continue;
+      if (existsSync(join(repo, rel))) out.push(rel);
+    }
+  }
+  return out;
+}
+
+function testCommand(repo) {
+  const pkgFile = join(repo, 'package.json');
+  if (existsSync(pkgFile)) {
+    const pkg = JSON.parse(readFileSync(pkgFile, 'utf8'));
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+    const setup = [`ln -sfn ${resolve(repo)}/node_modules node_modules`];
+    if (deps.vitest) return { setup, focused: './node_modules/.bin/vitest run {files}', runner: 'vitest' };
+    if (deps.jest) return { setup, focused: './node_modules/.bin/jest {files}', runner: 'jest' };
+  }
+  if (existsSync(join(repo, 'pyproject.toml'))) return { setup: ['uv sync --frozen'], focused: 'uv run pytest {files}', runner: 'pytest' };
+  return { setup: [], focused: 'TODO {files}', runner: null };
+}
+
+function main() {
+  const { values } = parseArgs({ options: { repo: { type: 'string' }, out: { type: 'string' } } });
+  if (!values.repo || !values.out) { console.error('--repo and --out required'); process.exit(2); }
+  const repo = values.repo;
+  const url = git(repo, ['remote', 'get-url', 'origin']).trim();
+  const slug = normalizeRemote(url);
+  const [owner, name] = slug.split('/');
+  const { runner, ...test } = testCommand(repo);
+  const checks = { 'pr-body-sha': {}, 'hardcoded-count': {}, 'unsourced-claim': {} };
+  const notes = [];
+  if (existsSync(join(repo, '.changeset')) && existsSync(join(repo, 'package.json'))) {
+    checks.changeset = { package: JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).name };
+  }
+  if (existsSync(join(repo, 'prisma', 'migrations'))) checks['migration-order'] = { dir: 'prisma/migrations', pattern: '^\\d{14}_[a-z0-9_]+$' };
+  const profile = {
+    remotes: [slug], gitea: { host: remoteHost(url), owner, repo: name }, baseBranch: baseBranch(repo),
+    rulesFiles: rulesFiles(repo), topicRules: [], test, checks, readers: { extra: [] }, dimensions: [],
+  };
+  const errs = validateProfile(profile);
+  if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
+  mkdirSync(values.out, { recursive: true });
+  writeFileSync(join(values.out, 'profile.json'), JSON.stringify(profile, null, 2) + '\n');
+
+  notes.push(`仓库：${slug}（${profile.gitea.host}），基线分支：${profile.baseBranch}`);
+  notes.push(`规则文件：${profile.rulesFiles.join('、') || '（未找到 AGENTS.md / CLAUDE.md）'}`);
+  notes.push(runner ? `测试命令：${test.focused}（识别为 ${runner}）` : '⚠ 测试命令：TODO —— 没识别出测试框架，请手动填写 test.focused 和 test.setup，否则变异实测无法运行');
+  notes.push(`启用的检查：${Object.keys(checks).join('、')}`);
+  notes.push('history-wording 默认未启用：如果规则文件禁止在注释里写变更史，请在 checks 中加上它并填写 patterns');
+  notes.push('topicRules、readers.extra 为空：仓库专有的规则文档映射和专有读者需要手动补充');
+  process.stdout.write(notes.join('\n') + '\n');
+}
+
+main();
