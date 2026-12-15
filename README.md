@@ -11,15 +11,16 @@ A per-dimension PR self-review plugin to run before pushing; works with both Cla
 ### Claude Code
 
 ```
-/plugin marketplace add ./pr-audit
+/plugin marketplace add hamsungluang/pr-audit
 /plugin install pr-audit@pr-audit
 ```
 
-Command-line equivalent: `claude plugin marketplace add ./pr-audit`, then `claude plugin install pr-audit@pr-audit`. Once the repo is pushed to Gitea, replace the local path with the repo URL.
+Command-line equivalent: `claude plugin marketplace add hamsungluang/pr-audit`, then `claude plugin install pr-audit@pr-audit`. To try a local checkout, pass its path instead.
 
 ### Codex
 
 ```
+git clone https://github.com/hamsungluang/pr-audit.git
 codex plugin marketplace add ./pr-audit
 codex plugin add pr-audit@pr-audit
 ```
