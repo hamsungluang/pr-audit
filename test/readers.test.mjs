@@ -19,10 +19,10 @@ test('test-strength mutates only in a throwaway worktree and always cleans up', 
   for (const lit of ['git worktree add', 'git worktree remove --force', 'succeeds or fails', '{files}', 'notRun']) assert.ok(text.includes(lit), lit);
 });
 
-test('verifier has the six output sections, the nit cap and keeps check results', () => {
+test('verifier has the seven output sections, no nit cap and keeps check results', () => {
   const text = read('verifier.md');
-  for (const h of ['### Important', '### Nit', '### Pre-existing', '### Needs author input', '### Not run', '### Not covered']) assert.ok(text.includes(h), h);
-  assert.ok(text.includes('at most 5'));
-  assert.ok(text.includes('design-scope'));
+  for (const h of ['### Important', '### Nit', '### CI will also report', '### Pre-existing', '### Needs author input', '### Not run', '### Not covered']) assert.ok(text.includes(h), h);
+  assert.ok(!text.includes('at most 5'));
+  assert.ok(text.includes('every location'));
   assert.ok(text.includes('checks.mjs'));
 });
