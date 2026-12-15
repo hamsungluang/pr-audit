@@ -43,11 +43,13 @@ It is recommended to make `$PR_AUDIT_HOME` a separate private git repo for backu
 
 ## Usage
 
-- **First use in a new repo**: say "pr-audit init" in the repo. The generated profile draft is written only after you confirm it.
-- **Self-review before pushing**: on a feature branch say "pr-audit [PR number]" (or 「自审」).
-- **Add a real review to the checklist**: "pr-audit learn <PR number>".
-- **Measure recall against a historical PR**: "pr-audit backtest <PR number>".
-- **Lint profiles**: `node skills/pr-audit/scripts/lint-profiles.mjs [--key <owner>__<repo>]`。
+- **First use in a new repo**: run `/pr-audit:init` in the repo. The generated profile draft is written only after you confirm it.
+- **Self-review before pushing**: on a feature branch run `/pr-audit:pr-audit [PR number]`, or just say "self-review" (「自审」).
+- **Add a real review to the checklist**: `/pr-audit:learn <PR number>`.
+- **Measure recall against a historical PR**: `/pr-audit:backtest <PR number>`.
+- **Lint profiles**: `node skills/pr-audit/scripts/lint-profiles.mjs [--key <owner>__<repo>]`.
+
+In Codex the same four skills are listed under the plugin; call them by name (for example `pr-audit:init`).
 
 ## Development
 
