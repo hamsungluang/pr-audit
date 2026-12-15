@@ -1,5 +1,7 @@
 # pr-audit
 
+English | [中文](README.zh-CN.md)
+
 A per-dimension PR self-review plugin to run before pushing; works with both Claude Code and Codex.
 
 - **Flow**: run deterministic checks first, then dispatch dimension readers in parallel, and finally have a verifier re-check every finding. The readers cover test strength (including mutation testing), text matches implementation, text quality, sibling reuse, correctness, repo rules, design and scope, plus repo-specific readers.
