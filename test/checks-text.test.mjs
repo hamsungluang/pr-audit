@@ -27,7 +27,7 @@ test('hardcoded-count flags counts and forward references in prose only', () => 
   assert.equal(n(c(ctx([['src/a.py', '# 五个端点返回 None']]))), 1);
   const fwd = c(ctx([['src/a.ts', '/// 下一层 PR 会加分页']]));
   assert.equal(n(fwd), 1);
-  assert.match(fwd.findings[0].message, /前瞻/);
+  assert.match(fwd.findings[0].message, /Forward-looking/);
   assert.equal(n(c(ctx([['src/a.ts', 'const three = 3;']]))), 0);
   assert.equal(c(ctx([['src/a.ts', '// 共三处调用']])).status, 'fail');
   assert.equal(c(ctx([])).status, 'pass');

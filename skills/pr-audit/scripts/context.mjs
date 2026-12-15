@@ -11,12 +11,12 @@ const refExists = (repo, ref) => { try { git(repo, ['rev-parse', '--verify', '--
 
 /** Merge-base to review from: the PR's target branch when it is on origin, else the profile base branch. */
 export function resolveBase(repo, baseBranch, prBase) {
-  if (!refExists(repo, `refs/remotes/origin/${baseBranch}`)) throw Object.assign(new Error(`先 git fetch origin ${baseBranch}`), { exitCode: 2 });
+  if (!refExists(repo, `refs/remotes/origin/${baseBranch}`)) throw Object.assign(new Error(`run git fetch origin ${baseBranch} first`), { exitCode: 2 });
   let target = baseBranch;
   let note = null;
   if (prBase && prBase !== baseBranch) {
     if (refExists(repo, `refs/remotes/origin/${prBase}`)) target = prBase;
-    else note = `目标分支 ${prBase} 不在 origin，按 ${baseBranch} 审`;
+    else note = `target branch ${prBase} is not on origin; auditing against ${baseBranch}`;
   }
   return { base: git(repo, ['merge-base', `origin/${target}`, 'HEAD']).trim(), note };
 }

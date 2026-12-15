@@ -49,7 +49,7 @@ test('a topic rule naming an unknown reader fails', () => {
 
 test('patterns citing a PR absent from findings fails', () => {
   const { dir, p } = copy();
-  edit(p('patterns.md'), (s) => s + '- 检查项：别的（例：#9999 F1）\n');
+  edit(p('patterns.md'), (s) => s + '- check: another (e.g. #9999 F1)\n');
   const r = lint(dir);
   assert.equal(r.status, 1);
   assert.match(r.stdout, /#9999/);

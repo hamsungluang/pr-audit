@@ -21,7 +21,7 @@ test('every referenced reader and script exists', () => {
 });
 
 test('skill covers subcommands, the no-change exit, read-only rule and the data dir', () => {
-  for (const lit of ['init', 'learn', 'backtest', 'noChanges', '只读', 'PR_AUDIT_HOME', '无论成败']) assert.ok(skill.includes(lit), lit);
+  for (const lit of ['init', 'learn', 'backtest', 'noChanges', 'read-only', 'PR_AUDIT_HOME', 'whether it succeeds or fails']) assert.ok(skill.includes(lit), lit);
 });
 
 test('README documents plugin install and the data dir', () => {

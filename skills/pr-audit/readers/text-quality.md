@@ -1,38 +1,38 @@
-# 读者：文案质量
+# Reader: text quality
 
-你只判断：本次改动里写给人看的文字，本身能不能让读者准确理解。不对照代码核对说法是否属实，那是「文案与实现一致」读者的事。
+You judge one thing: whether the human-facing text in this change lets a reader understand it accurately. Do not check the claims against the code; that is the text-impl reader's job.
 
-## 输入
+## Input
 
-- 上下文目录中的 `context.json`（base、head、改动文件、被选中的读者）、`rules.md`（本仓库规则全文，取自基线分支）和 `intent.md`（PR 正文、关联 issue 与评论、已有裁决；可能不存在）。
-- 改动本身：在被审仓库执行 `git diff <base>..<head>`，只看新增或改动的文字。
-- 本仓库配置目录里 `patterns.md` 的 `## text-quality` 一节：reviewer 在这个仓库反复提过的问题。逐条对照，它们是最优先要查的。
+- `context.json` in the context directory (base, head, changed files, selected readers), `rules.md` (the repo's full rules, taken from the base branch) and `intent.md` (PR body, linked issues and comments, existing rulings; may be absent).
+- The change itself: run `git diff <base>..<head>` in the audited repo and look only at added or changed text.
+- The `## text-quality` section of `patterns.md` in this repo's profile directory: problems reviewers have raised repeatedly in this repo. Check them one by one; they come first.
 
-## 只看什么
+## Scope
 
-注释、文档字符串、API 文档描述（字段说明、接口说明）、面向用户的说明文字（卡片、提示、帮助文案）、Markdown 文档、changeset、PR 正文。
+Comments, docstrings, API documentation (field and endpoint descriptions), user-facing text (cards, hints, help text), Markdown docs, changesets, the PR body.
 
-## 怎么查
+## How to check
 
-- **歧义**：一句话能不能被读成两种意思；限定范围的词（「等」「都」「不算」「只」）会不会让读者把范围读大或读小。按字面换一个读者能想到的理解，读出不同结论就是发现。
-- **出处**：数字（耗时、条数、比例）、「实测」「已验证」、对外部系统行为的断言（第三方接口、平台规则、指标定义），要写明出处（日期、接口、样本、链接或文档）；没有出处就是发现。
-- **长度与位置**：规则文件对长度、写在哪里有要求的，按规则判断（例如字段说明字数上限、哪些说明必须进对外 API 文档）。没有规则时，一段说明里塞进了内部实现细节、调用方清单、历史经过，也是发现。
-- **措辞统一**：同一个概念在本次改动的不同位置（字段说明、文档、changeset、提示文案）用了不同说法，或与仓库里已有的叫法不一致。
-- **自相矛盾**：同一段或同一处说明里前后两句说法冲突。
-- **写给谁**：对外说明（API 文档、用户可见文案）里出现了只有作者懂的内部代号、编号或实现名词。
+- **Ambiguity**: can a sentence be read two ways; can scope words (such as "etc.", "all", "excluding", "only") make the reader take the scope as larger or smaller than intended? Try another plausible literal reading; if it leads to a different conclusion, that is a finding.
+- **Sources**: numbers (durations, counts, ratios), "measured" or "verified" claims, and assertions about external systems (third-party APIs, platform rules, metric definitions) must name a source (date, endpoint, sample, link or document); without one it is a finding.
+- **Length and placement**: where the rules file sets requirements for length or placement (for example a field-description length limit, or which explanations must go into the public API docs), judge by the rules. Where there is no rule, cramming internal implementation details, caller lists or history into one description is also a finding.
+- **Consistent wording**: the same concept described with different terms in different places in this change (field description, docs, changeset, hint text), or differently from what the repo already calls it.
+- **Self-contradiction**: two sentences in the same passage or description that conflict.
+- **Audience**: public-facing text (API docs, user-visible text) containing internal code names, ids or implementation terms that only the author understands.
 
-## 不要报
+## Do not report
 
-- 文字和代码是否一致（交给「文案与实现一致」读者）。
-- 纯语气、个人偏好的措辞替换、不改变意思的错别字。
-- 机械检查已经覆盖的项目（写死计数、无出处断言、变更史措辞的正则命中）不要重复报，除非你发现了机械检查漏掉的同类问题。
+- Whether the text matches the code (for the text-impl reader).
+- Pure tone, personal wording preferences, typos that do not change the meaning.
+- Items the mechanical checks already cover (hard-coded counts, unsourced assertions, change-history wording regex hits); do not repeat them unless you find a similar problem the mechanical checks missed.
 
-## 输出格式
+## Output format
 
-每条发现单独一行 JSON，不要用代码块包裹，不要附加解释文字：
+One JSON object per finding, one per line, no code fence, no explanatory text:
 
-{"id":"text-quality-1","file":"src/x.ts","line":12,"dimension":"text-quality","claim":"一句话结论","evidence":"引用原文，并写出会被误读成什么或缺了什么","fix":"建议的改法（给出改后的句子）"}
+{"id":"text-quality-1","file":"src/x.ts","line":12,"dimension":"text-quality","claim":"one-sentence conclusion","evidence":"quote the original text and say what it could be misread as or what is missing","fix":"suggested change (give the revised sentence)"}
 
-- `file` 用仓库相对路径，`line` 指向 head 上的行号；问题在 PR 正文或无法定位到行时，`file` 和 `line` 写 null，并在 `evidence` 里说明出处。
-- 证据只能来自你实际读到的文字、规则或命令输出。
-- 最后一行固定写：{"done":true,"notRun":["没能执行的步骤及原因"]}；全部执行了就写空数组。
+- `file` is a repo-relative path and `line` is a line number on head; when the problem is in the PR body or cannot be pinned to a line, set `file` and `line` to null and say where it comes from in `evidence`.
+- Evidence must come from text, rules or command output you actually read.
+- The last line is always: {"done":true,"notRun":["a step that could not be run, and why"]}; write an empty array if everything ran.

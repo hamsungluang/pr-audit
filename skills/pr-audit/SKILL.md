@@ -1,87 +1,87 @@
 ---
 name: pr-audit
-description: 推送前的分维度 PR 自审。用户说「自审」「pr-audit」「推送前帮我审一下」，或在已配置的仓库里准备提交 PR 时使用：先跑确定性检查，再按维度派专项读者（测试区分力含变异实测、文案与实现一致、文案质量、同类复用、正确性、仓库规则、设计与范围及仓库专有读者），最后逐条验证，只在对话里输出分级清单。也用于 init（为新仓库生成配置）、learn（把真实 review 补进清单）、backtest（用历史 PR 测召回）。
+description: Pre-push, per-dimension self-review of a PR. Use when the user says "self-review", "pr-audit", 「自审」「pr-audit」「推送前帮我审一下」, or is about to submit a PR in a configured repo. It first runs deterministic checks, then dispatches dimension-specific readers (test strength including mutation testing, text matches implementation, text quality, sibling reuse, correctness, repo rules, design and scope, plus repo-specific readers), and finally verifies every finding, printing a graded checklist in the conversation only. Also used for init (generate a profile for a new repo), learn (add a real review to the checklist) and backtest (measure recall against historical PRs).
 ---
 
 # pr-audit
 
-推送前在当前仓库做一次分维度自审。结果只在对话里输出，不写任何远端，不自动改代码。
+Run a per-dimension self-review of the current repo before pushing. Results are printed in the conversation only; nothing is written to any remote and no code is changed automatically.
 
-## 路径与数据
+## Paths and data
 
-- 本文件所在目录记作 `<skill>`：脚本在 `<skill>/scripts/`，通用读者在 `<skill>/readers/`。
-- 用户数据根目录 `$PR_AUDIT_HOME`（未设置时为 `~/.config/pr-audit`）。每个仓库的配置在 `$PR_AUDIT_HOME/profiles/<owner>__<repo>/`：`profile.json`、`patterns.md`、可选的 `findings.jsonl` 与 `readers/*.md`。
-- 配置和数据只能写到 `$PR_AUDIT_HOME`，不能写进 `<skill>`：插件更新会覆盖它。
-- 脚本用 Node ≥ 24 运行；`node` 不在 PATH 时，用 nvm 等工具安装的版本的绝对路径。
-- 临时目录：环境变量 `CLAUDE_JOB_DIR` 存在时用 `$CLAUDE_JOB_DIR/tmp/pr-audit-<时间戳>`，否则用 `mktemp -d`。下文记作 `<tmp>`。
+- The directory containing this file is called `<skill>`: scripts are in `<skill>/scripts/`, the generic readers in `<skill>/readers/`.
+- The user data root is `$PR_AUDIT_HOME` (`~/.config/pr-audit` when unset). Each repo's profile lives in `$PR_AUDIT_HOME/profiles/<owner>__<repo>/`: `profile.json`, `patterns.md`, and optional `findings.jsonl` and `readers/*.md`.
+- Profiles and data may only be written to `$PR_AUDIT_HOME`, never into `<skill>`: a plugin update would overwrite them.
+- Scripts run on Node >= 24; when `node` is not on PATH, use the absolute path of a version installed by nvm or similar.
+- Temporary directory: when the environment variable `CLAUDE_JOB_DIR` exists use `$CLAUDE_JOB_DIR/tmp/pr-audit-<timestamp>`, otherwise use `mktemp -d`. It is called `<tmp>` below.
 
-## 适配运行环境
+## Adapting to the runtime
 
-- 能派子 agent 时，阶段 2 的读者并行派发，每个读者一个子 agent；验证者再单独派一个。
-- 不能派子 agent 时，在当前上下文里按顺序逐个执行读者，最后执行验证者。输出格式不变。
-- 派发时把读者文件的全文作为指令交给子 agent，并告诉它 `<tmp>` 的路径和被审仓库路径。
+- When sub-agents are available, dispatch the stage 2 readers in parallel, one sub-agent per reader; dispatch the verifier as a separate sub-agent.
+- When sub-agents are not available, run the readers one by one in the current context, and the verifier last. The output format does not change.
+- When dispatching, hand the full text of the reader file to the sub-agent as its instructions, and tell it the path of `<tmp>` and the audited repo path.
 
-## 自审流程
+## Audit flow
 
-用法：`pr-audit [PR号] [--issue N]`。在被审仓库的功能分支上运行。
+Usage: `pr-audit [PR number] [--issue N]`. Run on a feature branch of the audited repo.
 
-### 阶段 0：上下文
+### Stage 0: context
 
-1. `git fetch origin <基线分支>`（基线分支见配置的 `baseBranch`；还不知道配置时先 fetch 仓库默认分支）。
-2. 运行 `node <skill>/scripts/context.mjs --repo <仓库> --out <tmp> [--pr-base <目标分支>]`（`--pr-base` 见第 3 步，先不带它跑也可以）。
-   - 退出码 3：当前仓库没有配置，告诉用户先运行 `pr-audit init`，结束。
-   - 退出码 2：按 stderr 提示处理（通常是先 `git fetch origin <基线分支>`），处理后重跑。
-3. 有 PR 号时，通过 Gitea 只读读取 PR 正文、全部评论和目标分支；目标分支不是基线分支时，先 `git fetch origin <目标分支>`，再带 `--pr-base <目标分支>` 重跑第 2 步，这样叠层 PR 只审本层。PR 正文存为 `<tmp>/pr-body.md`。
-4. 找关联 issue：依次看参数 `--issue`、分支名、PR 正文、commit 信息中的 `#N`。读取 issue 正文和全部评论；属于某个 Epic 时，读取 Epic 中与本次改动相关的裁决。把 PR 正文、issue、裁决写入 `<tmp>/intent.md`。
-5. 读 `<tmp>/context.json`：`noChanges` 为 true 时告诉用户没有可审的改动，结束。
+1. `git fetch origin <base branch>` (the base branch is `baseBranch` in the profile; when the profile is not known yet, fetch the repo's default branch).
+2. Run `node <skill>/scripts/context.mjs --repo <repo> --out <tmp> [--pr-base <target branch>]` (`--pr-base` is explained in step 3; running without it first is fine).
+   - Exit code 3: the current repo has no profile; tell the user to run `pr-audit init` first, and stop.
+   - Exit code 2: follow the stderr hint (usually `git fetch origin <base branch>` first), then rerun.
+3. When a PR number is given, read the PR body, all comments and the target branch from Gitea (read-only). If the target branch is not the base branch, run `git fetch origin <target branch>` first, then rerun step 2 with `--pr-base <target branch>`, so a stacked PR is audited for its own layer only. Save the PR body as `<tmp>/pr-body.md`.
+4. Find the linked issue: look in order at the `--issue` argument, the branch name, the PR body and commit messages for `#N`. Read the issue body and all comments; if it belongs to an Epic, read the rulings in the Epic that relate to this change. Write the PR body, issue and rulings into `<tmp>/intent.md`.
+5. Read `<tmp>/context.json`: when `noChanges` is true, tell the user there is nothing to audit, and stop.
 
-### 阶段 1：确定性检查
+### Stage 1: deterministic checks
 
-运行 `node <skill>/scripts/checks.mjs --repo <仓库> --base <base> --head <head> [--pr-body <tmp>/pr-body.md] > <tmp>/checks.json`。退出码 1 表示有检查失败，这是正常结果，继续往下走。
+Run `node <skill>/scripts/checks.mjs --repo <repo> --base <base> --head <head> [--pr-body <tmp>/pr-body.md] > <tmp>/checks.json`. Exit code 1 means some check failed; that is a normal result, so continue.
 
-### 阶段 2：专项读者
+### Stage 2: dimension readers
 
-对 `context.json` 的 `readers` 中的每个读者：
-- 读者文件先找 `<skill>/readers/<读者>.md`，找不到再找配置目录的 `readers/<读者>.md`。通用读者有 `readers/test-strength.md`、`readers/text-impl.md`（文案与实现一致）、`readers/text-quality.md`（文案质量）、`readers/sibling-reuse.md`、`readers/correctness.md`、`readers/rules-compliance.md`、`readers/design-scope.md`（设计与范围）。
-- 交给读者：读者文件全文、`<tmp>` 路径（其中有 `context.json`、`rules.md`、`intent.md`）、配置目录中 `patterns.md` 的路径、`profile.json` 中的 `test` 配置（测试区分力读者需要）。
-- 读者自己把结果写进 `<tmp>/readers/<读者>.jsonl`（每条发现一行，最后一行是 `{"done":true,…}`）；调度方派发时把这个路径告诉它。
+For each reader in `readers` of `context.json`:
+- Find the reader file first at `<skill>/readers/<reader>.md`, and if absent at `readers/<reader>.md` in the profile directory. The generic readers are `readers/test-strength.md`, `readers/text-impl.md` (text matches implementation), `readers/text-quality.md`, `readers/sibling-reuse.md`, `readers/correctness.md`, `readers/rules-compliance.md`, `readers/design-scope.md` (design and scope).
+- Give the reader: the full text of the reader file, the `<tmp>` path (which holds `context.json`, `rules.md`, `intent.md`), the path of `patterns.md` in the profile directory, and the `test` config from `profile.json` (the test-strength reader needs it).
+- The reader writes its results to `<tmp>/readers/<reader>.jsonl` itself (one finding per line, the last line being `{"done":true,...}`); the dispatcher tells it this path when dispatching.
 
-测试区分力读者做变异实测时，只能在 `<tmp>` 下的临时 worktree 里修改代码，无论成败都要执行 `git worktree remove --force` 清理。
+When the test-strength reader does mutation testing, it may modify code only in a temporary worktree under `<tmp>`, and must run `git worktree remove --force` to clean up whether it succeeds or fails.
 
-### 阶段 3：验证
+### Stage 3: verification
 
-把 `readers/verifier.md` 交给验证者，附上全部 `<tmp>/readers/*.jsonl`、`<tmp>/checks.json` 和 `<tmp>` 路径。某个读者没有交回结果文件，或文件最后一行不是 `{"done":true,…}` 时，告诉验证者把这个读者列进「未能执行」。
+Hand `readers/verifier.md` to the verifier, together with all `<tmp>/readers/*.jsonl`, `<tmp>/checks.json` and the `<tmp>` path. When a reader returned no result file, or the last line of the file is not `{"done":true,...}`, tell the verifier to list that reader under "Not run".
 
-验证者返回后，以及流程在任何一步中断时，都运行 `git worktree list`：`<tmp>/mut` 还在就执行 `git worktree remove --force <tmp>/mut`。
+After the verifier returns, and whenever the flow is interrupted at any step, run `git worktree list`: if `<tmp>/mut` is still there, run `git worktree remove --force <tmp>/mut`.
 
-### 输出
+### Output
 
-先写头部：配置 key、`base..head`（短 sha）、改动文件数、`baseNote`（有的话）、跳过的读者及原因、阶段 1 各检查的状态。然后原样给出验证者的六节：Important、Nit、Pre-existing、待作者确认、未能执行、未覆盖。
+Write the header first: profile key, `base..head` (short sha), number of changed files, `baseNote` (if any), skipped readers and reasons, and the status of each stage 1 check. Then give the verifier's six sections as they are: Important, Nit, Pre-existing, Needs author input, Not run, Not covered. Write the final report in the user's language.
 
-## init：为当前仓库生成配置
+## init: generate a profile for the current repo
 
-1. 运行 `node <skill>/scripts/init-profile.mjs --repo <仓库> --out $PR_AUDIT_HOME/profiles/<owner>__<repo>.draft`，把它的 stdout（探测结果）展示给用户。
-2. 通过 Gitea 只读读取该仓库最近约 30 个已合并 PR 的 review，只取作者以外的人写的，逐条写成 `findings.jsonl` 草稿。每行字段：`pr, reviewId, reviewer, round, commitId, fid, dimension, severity, summary, url, excludeFromRecall`。维度取 `test-strength`、`text-impl`、`text-quality`、`sibling-reuse`、`correctness`、`rules-compliance`、`design-scope`。
-3. 按维度归纳出 `patterns.md` 草稿：每个维度一节 `## <维度>`，每条写成 `- 检查项：…（例：#PR号 F编号）`。某个维度没有历史数据时，写一条通用检查项，不引用 PR。
-4. 把三份草稿交给用户确认和修改。确认后把目录从 `.draft` 改名为正式名，运行 `node <skill>/scripts/lint-profiles.mjs --key <owner>__<repo>`，直到退出码为 0。`$PR_AUDIT_HOME` 是 git 仓库时提交一次。
+1. Run `node <skill>/scripts/init-profile.mjs --repo <repo> --out $PR_AUDIT_HOME/profiles/<owner>__<repo>.draft` and show its stdout (the detection results) to the user.
+2. Read, read-only through Gitea, the reviews of about the last 30 merged PRs of the repo, keeping only those written by people other than the author, and write each as a `findings.jsonl` draft row. Fields per row: `pr, reviewId, reviewer, round, commitId, fid, dimension, severity, summary, url, excludeFromRecall`. The dimension is one of `test-strength`, `text-impl`, `text-quality`, `sibling-reuse`, `correctness`, `rules-compliance`, `design-scope`.
+3. Distill a `patterns.md` draft by dimension: one `## <dimension>` section per dimension, each entry written as `- check: ... (e.g. #PR-number F-number)`. When a dimension has no history, write one generic check item without citing a PR.
+4. Give the three drafts to the user to confirm and edit. After confirmation rename the directory from `.draft` to the final name and run `node <skill>/scripts/lint-profiles.mjs --key <owner>__<repo>` until the exit code is 0. When `$PR_AUDIT_HOME` is a git repo, commit once.
 
-## learn：把一次真实 review 补进清单
+## learn: add a real review to the checklist
 
-用法：`pr-audit learn <PR号>`。
-1. 通过 Gitea 只读读取该 PR 的全部 review，转成 findings 行。
-2. 与配置目录的 `patterns.md` 逐条比对，分成三类展示给用户：已覆盖、新问题（建议加入清单的条目）、可以脚本化（建议做成确定性检查）。
-3. 用户确认后，把新行追加到 `findings.jsonl`，把新条目加入 `patterns.md`，运行 `lint-profiles.mjs --key <key>`，通过后提交。
+Usage: `pr-audit learn <PR number>`.
+1. Read all reviews of that PR from Gitea (read-only) and convert them into findings rows.
+2. Compare them one by one with `patterns.md` in the profile directory, and show the user three groups: already covered, new problems (entries suggested for the checklist), and scriptable (suggested as deterministic checks).
+3. After the user confirms, append the new rows to `findings.jsonl`, add the new entries to `patterns.md`, run `lint-profiles.mjs --key <key>`, and commit once it passes.
 
-## backtest：用历史 PR 测召回
+## backtest: measure recall against a historical PR
 
-用法：`pr-audit backtest <PR号>`。
-1. 运行 `node <skill>/scripts/backtest.mjs prepare --pr <PR号> --profile-dir <配置目录> --out <tmp>/bt`，得到 `gold.json` 和首轮 review 时的 commit。
-2. 执行 `git worktree add <tmp>/bt/wt <commit>`，在这个 worktree 里跑完整的自审流程。不带 PR 号运行，因为当时的 PR 正文无法还原。结束后无论成败都执行 `git worktree remove --force <tmp>/bt/wt`。
-3. 把验证者输出的每条发现编号 `a-1`、`a-2`……，逐条与 `gold.json` 中 reviewer 的发现匹配，写出 `<tmp>/bt/match.json`，格式为 `{"matches":[{"fid":"F1","auditIds":["a-2"]}],"auditTotal":N}`。把匹配表交给用户抽查修正。
-4. 运行 `node <skill>/scripts/backtest.mjs score --gold <tmp>/bt/gold.json --match <tmp>/bt/match.json`，报告 recall、漏掉的发现（按维度）和 extra。
+Usage: `pr-audit backtest <PR number>`.
+1. Run `node <skill>/scripts/backtest.mjs prepare --pr <PR number> --profile-dir <profile directory> --out <tmp>/bt` to get `gold.json` and the commit at the time of the first-round review.
+2. Run `git worktree add <tmp>/bt/wt <commit>` and run the complete audit flow inside that worktree. Run it without a PR number, because the PR body of that time cannot be restored. Afterwards, whether it succeeds or fails, run `git worktree remove --force <tmp>/bt/wt`.
+3. Number each finding the verifier outputs `a-1`, `a-2`, ..., match each against the reviewer findings in `gold.json`, and write `<tmp>/bt/match.json` in the format `{"matches":[{"fid":"F1","auditIds":["a-2"]}],"auditTotal":N}`. Give the match table to the user to spot-check and correct.
+4. Run `node <skill>/scripts/backtest.mjs score --gold <tmp>/bt/gold.json --match <tmp>/bt/match.json`, and report recall, the missed findings (by dimension) and extras.
 
-## 硬约束
+## Hard constraints
 
-- 对被审仓库只读：不改作者的工作区，也不改主 checkout；变异实测和回测只在 `<tmp>` 下的临时 worktree 中进行，用完即删。
-- Gitea 只读：不写评论、review、标签。自审结果只在对话里输出。
-- 不自动修改代码；作者看完清单后自己决定改什么。
+- Read-only on the audited repo: do not change the author's working tree or the main checkout; mutation testing and backtests happen only in temporary worktrees under `<tmp>`, deleted after use.
+- Gitea is read-only: write no comments, reviews or labels. Audit results are printed in the conversation only.
+- Never modify code automatically; the author decides what to change after reading the checklist.

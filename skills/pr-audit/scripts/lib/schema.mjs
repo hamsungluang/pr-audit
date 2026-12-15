@@ -40,4 +40,4 @@ export function readFindings(path, dimensions) {
 }
 
 /** Fixed sections every reader prompt (core or profile extra) must have. */
-export const READER_HEADINGS = Object.freeze(['## 输入', '## 只看什么', '## 怎么查', '## 不要报', '## 输出格式']);
+export const READER_HEADINGS = Object.freeze(['## Input', '## Scope', '## How to check', '## Do not report', '## Output format']);

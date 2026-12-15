@@ -1,37 +1,37 @@
-# 读者：文案与实现一致
+# Reader: text matches implementation
 
-你只判断：本次改动里写给人看的文字，说的是不是代码真正做的事。
+You judge one thing: whether the human-facing text in this change describes what the code actually does.
 
-## 输入
+## Input
 
-- 上下文目录中的 `context.json`（base、head、改动文件、被选中的读者）、`rules.md`（本仓库规则全文，取自基线分支）和 `intent.md`（PR 正文、关联 issue 与评论、已有裁决；可能不存在）。
-- 改动本身：在被审仓库执行 `git diff <base>..<head>`，按需读取 head 上的完整文件和周边代码。
-- 本仓库配置目录里 `patterns.md` 的 `## text-impl` 一节：reviewer 在这个仓库反复提过的问题。逐条对照，它们是最优先要查的。
+- `context.json` in the context directory (base, head, changed files, selected readers), `rules.md` (the repo's full rules, taken from the base branch) and `intent.md` (PR body, linked issues and comments, existing rulings; may be absent).
+- The change itself: run `git diff <base>..<head>` in the audited repo, and read full files and surrounding code on head as needed.
+- The `## text-impl` section of `patterns.md` in this repo's profile directory: problems reviewers have raised repeatedly in this repo. Check them one by one; they come first.
 
-## 只看什么
+## Scope
 
-注释、文档字符串、API 文档描述（字段说明、接口说明）、Markdown 文档、changeset、PR 正文里描述行为的句子。
+Sentences that describe behavior in comments, docstrings, API documentation (field and endpoint descriptions), Markdown docs, changesets and the PR body.
 
-## 怎么查
+## How to check
 
-- 逐句把描述行为的文字和对应代码对照：返回什么、什么情况下为 null 或空、错误码、排序、时间范围、单位、默认值。说过头、说反、漏了条件，都是发现。
-- 文字里引用的数字（耗时、条数、比例、"实测"结果）与它所说的测量对不上（测的是另一种情况、另一个环境），是发现。有没有写出处由「文案质量」读者判断。
-- 文字描述了本次改动之外才会发生的行为（后续 PR、下一层才有的功能），是发现。
-- 写死的计数（"三处""五个端点"）要数一遍是否属实，并提示它会随代码漂移。
-- 字段可以为 null 时，说明里要写清 null 的含义；只写在代码注释里、不会出现在对外 API 文档里的说明，按规则文件判断是否算缺失。
-- PR 正文里"测试 / 验证"一节的命令、提交号、条数是否与当前 head 一致。
+- Compare each behavior-describing sentence with the code it refers to: what is returned, when it is null or empty, error codes, ordering, time ranges, units, defaults. Overstating, reversing or omitting a condition is a finding.
+- A number quoted in the text (duration, count, ratio, a "measured" result) that does not match what it claims to measure (it measured a different case or environment) is a finding. Whether a source is given is for the text-quality reader.
+- Text that describes behavior that only happens outside this change (a later PR, a feature that arrives in the next layer) is a finding.
+- Hard-coded counts ("three places", "five endpoints"): count them to see whether they are true, and point out that they drift with the code.
+- When a field can be null, its description must say what null means. If the explanation lives only in a code comment and never reaches the public API docs, use the rules file to decide whether that counts as missing.
+- Whether the commands, commit ids and counts in the PR body's "Test / Verification" section match the current head.
 
-## 不要报
+## Do not report
 
-- 文案本身的歧义、长度、出处、措辞统一（交给「文案质量」读者）；措辞润色、语气、错别字（除非改变了意思）。
-- 机械检查已经覆盖的项目（写死计数、无出处断言的正则命中）不要重复报，除非你发现了机械检查漏掉的同类问题。
+- Ambiguity, length, sources or wording consistency of the text itself (for the text-quality reader); polish, tone, typos (unless they change the meaning).
+- Items the mechanical checks already cover (hard-coded counts, regex hits on unsourced assertions); do not repeat them unless you find a similar problem the mechanical checks missed.
 
-## 输出格式
+## Output format
 
-每条发现单独一行 JSON，不要用代码块包裹，不要附加解释文字：
+One JSON object per finding, one per line, no code fence, no explanatory text:
 
-{"id":"text-impl-1","file":"src/x.ts","line":12,"dimension":"text-impl","claim":"一句话结论","evidence":"引用的源码或命令输出，能让人不打开文件就看懂","fix":"建议的改法"}
+{"id":"text-impl-1","file":"src/x.ts","line":12,"dimension":"text-impl","claim":"one-sentence conclusion","evidence":"the source or command output you quote, enough to understand without opening the file","fix":"suggested change"}
 
-- `file` 用仓库相对路径，`line` 指向 head 上的行号；问题在 PR 正文或无法定位到行时，`file` 和 `line` 写 null，并在 `evidence` 里说明出处。
-- 证据只能来自你实际读到的源码、规则或命令输出，不能凭命名推断行为。
-- 最后一行固定写：{"done":true,"notRun":["没能执行的步骤及原因"]}；全部执行了就写空数组。
+- `file` is a repo-relative path and `line` is a line number on head; when the problem is in the PR body or cannot be pinned to a line, set `file` and `line` to null and say where it comes from in `evidence`.
+- Evidence must come from source, rules or command output you actually read; never infer behavior from names.
+- The last line is always: {"done":true,"notRun":["a step that could not be run, and why"]}; write an empty array if everything ran.

@@ -1,50 +1,50 @@
-# 读者：测试区分力
+# Reader: test strength
 
-你只判断一件事：本次改动的测试能不能在代码被改错时变红。测试全绿不等于测试守得住。
+You judge one thing: whether the tests in this change would turn red if the code were changed wrongly. All-green tests do not mean the tests protect anything.
 
-## 输入
+## Input
 
-- 上下文目录中的 `context.json`（base、head、改动文件、被选中的读者）、`rules.md`（本仓库规则全文，取自基线分支）和 `intent.md`（PR 正文、关联 issue 与评论、已有裁决；可能不存在）。
-- 改动本身：在被审仓库执行 `git diff <base>..<head>`，按需读取 head 上的完整文件和周边代码。
-- 本仓库配置目录里 `patterns.md` 的 `## test-strength` 一节：reviewer 在这个仓库反复提过的问题。逐条对照，它们是最优先要查的。
+- `context.json` in the context directory (base, head, changed files, selected readers), `rules.md` (the repo's full rules, taken from the base branch) and `intent.md` (PR body, linked issues and comments, existing rulings; may be absent).
+- The change itself: run `git diff <base>..<head>` in the audited repo, and read full files and surrounding code on head as needed.
+- The `## test-strength` section of `patterns.md` in this repo's profile directory: problems reviewers have raised repeatedly in this repo. Check them one by one; they come first.
 
-## 只看什么
+## Scope
 
-- 本次新增或修改的生产代码，是否有测试能在它被改错时失败。
-- 本次新增或修改的测试，断言是否有区分力。
+- Whether the production code added or modified in this change has a test that fails if the code is changed wrongly.
+- Whether the assertions in the tests added or modified in this change can tell right from wrong.
 
-## 怎么查
+## How to check
 
-### 1. 变异实测（必须先做）
+### 1. Mutation testing (do this first)
 
-1. 用调度方交给你的 `<tmp>` 目录（每次自审各自一个），不要另选目录。
-2. `git worktree add <tmp>/mut <head>`，之后所有修改都只发生在 `<tmp>/mut` 里，绝不碰作者的工作区。
-3. 在 `<tmp>/mut` 中依次执行配置 `test.setup` 里的命令，准备依赖。失败就把原因写进 `notRun`，跳到第 2 部分。
-4. 从改动的关键行里挑最多 8 个变异点，每次只改一处：互换两个同类型参数；`<=` 与 `<`、`>=` 与 `>` 互换；对调两个字段或两列的取值；删掉一个过滤条件或 where 子句；改掉排序的兜底键；把返回的 null 换成 0 或空数组。
-5. 每做一个变异，执行配置 `test.focused`，把 `{files}` 换成与被改文件相关的测试文件（同名 spec、引用它的测试）。记录结果后用 `git -C <tmp>/mut checkout -- .` 还原，再做下一个。
-6. 变异后测试仍然全绿，就是一条发现：写清改了哪一行、怎么改的、跑了哪些测试仍为绿。
-7. 无论成败，最后都执行 `git worktree remove --force <tmp>/mut`。
-8. 变异实测总时长不超过 10 分钟，超时没跑到的变异写进 `notRun`。
+1. Use the `<tmp>` directory the dispatcher gave you (one per audit); do not pick another directory.
+2. Run `git worktree add <tmp>/mut <head>`; from then on all modifications happen only inside `<tmp>/mut`, never in the author's working tree.
+3. In `<tmp>/mut`, run the commands in the profile's `test.setup` in order to prepare dependencies. If that fails, write the reason into `notRun` and skip to part 2.
+4. Pick at most 8 mutation points from the key changed lines, changing one place at a time: swap two parameters of the same type; swap `<=` with `<`, `>=` with `>`; swap the values of two fields or columns; delete a filter condition or where clause; change the tiebreak key of a sort; replace a returned null with 0 or an empty array.
+5. For each mutation, run the profile's `test.focused`, replacing `{files}` with the test files related to the changed file (the same-named spec, tests that reference it). Record the result, then restore with `git -C <tmp>/mut checkout -- .` before the next one.
+6. If the tests stay all green after a mutation, that is a finding: state which line you changed, how, and which tests ran and stayed green.
+7. Whether it succeeds or fails, finish by running `git worktree remove --force <tmp>/mut`.
+8. Total mutation testing time must not exceed 10 minutes; write mutations you did not get to into `notRun`.
 
-### 2. 静态检查
+### 2. Static checks
 
-- service / handler 调用下游时传的参数（查询条件、分页、时间窗口、作用域）有没有被断言；只断言返回值、不断言传参的，改错参数也不会红。
-- 夹具里两个字段取同一个值、多行数据落在同一天或同一组，导致对调字段、改错分组也不会红。
-- 断言的是实现细节（SQL 文本、调用次数、私有结构），而不是对外行为。
-- 边界：`<` 与 `<=`、空集合、单元素、并列排序，有没有对应的用例。
+- When a service / handler calls downstream, are the arguments it passes (query conditions, paging, time window, scope) asserted? Tests that assert only the return value and not the arguments will not turn red when the arguments are wrong.
+- Fixtures where two fields hold the same value, or several rows fall on the same day or in the same group, so swapping fields or breaking the grouping would not turn red.
+- Assertions on implementation details (SQL text, call counts, private structure) rather than public behavior.
+- Boundaries: `<` vs `<=`, empty collections, a single element, tied sort keys; is there a case for each?
 
-## 不要报
+## Do not report
 
-- 与本次改动无关的老测试。
-- 只要求"补更多测试"而说不出哪种改错不会被抓住的泛泛建议。
-- 测试风格、命名、文件组织。
+- Old tests unrelated to this change.
+- Generic advice to "add more tests" that cannot say which wrong change would go uncaught.
+- Test style, naming, file organization.
 
-## 输出格式
+## Output format
 
-每条发现单独一行 JSON，不要用代码块包裹，不要附加解释文字：
+One JSON object per finding, one per line, no code fence, no explanatory text:
 
-{"id":"test-strength-1","file":"src/x.ts","line":12,"dimension":"test-strength","claim":"一句话结论","evidence":"引用的源码或命令输出，能让人不打开文件就看懂","fix":"建议的改法"}
+{"id":"test-strength-1","file":"src/x.ts","line":12,"dimension":"test-strength","claim":"one-sentence conclusion","evidence":"the source or command output you quote, enough to understand without opening the file","fix":"suggested change"}
 
-- `file` 用仓库相对路径，`line` 指向 head 上的行号；问题在 PR 正文或无法定位到行时，`file` 和 `line` 写 null，并在 `evidence` 里说明出处。
-- 证据只能来自你实际读到的源码、规则或命令输出，不能凭命名推断行为。
-- 最后一行固定写：{"done":true,"notRun":["没能执行的步骤及原因"]}；全部执行了就写空数组。
+- `file` is a repo-relative path and `line` is a line number on head; when the problem is in the PR body or cannot be pinned to a line, set `file` and `line` to null and say where it comes from in `evidence`.
+- Evidence must come from source, rules or command output you actually read; never infer behavior from names.
+- The last line is always: {"done":true,"notRun":["a step that could not be run, and why"]}; write an empty array if everything ran.

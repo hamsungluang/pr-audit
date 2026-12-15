@@ -23,9 +23,9 @@ export function hardcodedCount(ctx) {
   const findings = [];
   for (const l of proseLines(ctx)) {
     const fwd = FORWARD_RE.exec(l.text);
-    if (fwd) findings.push({ ...at(l), message: `前瞻描述「${fwd[0]}」：只写本 PR 成立的行为` });
+    if (fwd) findings.push({ ...at(l), message: `Forward-looking wording "${fwd[0]}": describe only behavior that holds in this PR` });
     const cnt = COUNT_RE.exec(l.text);
-    if (cnt) findings.push({ ...at(l), message: `写死计数「${cnt[0]}」：数量会随代码漂移，改成不依赖计数的写法或给出出处` });
+    if (cnt) findings.push({ ...at(l), message: `Hard-coded count "${cnt[0]}": the number drifts with the code; reword without a count or give a source` });
   }
   return result('hardcoded-count', findings);
 }
@@ -34,7 +34,7 @@ export function unsourcedClaim(ctx) {
   const findings = [];
   for (const l of proseLines(ctx)) {
     const m = CLAIM_RE.exec(l.text);
-    if (m && !SOURCE_RE.test(l.text)) findings.push({ ...at(l), message: `「${m[0]}」没有出处：补日期、接口或样本链接，或改成不断言的写法` });
+    if (m && !SOURCE_RE.test(l.text)) findings.push({ ...at(l), message: `"${m[0]}" has no source: add a date, endpoint or sample link, or reword without asserting it` });
   }
   return result('unsourced-claim', findings);
 }
@@ -47,7 +47,7 @@ export function historyWording(ctx) {
   for (const l of ctx.diff.addedLines) {
     if (l.file.startsWith('.changeset/') || !isProseLine(l.file, l.text)) continue;
     const hit = res.map((re) => re.exec(l.text)).find(Boolean);
-    if (hit) findings.push({ ...at(l), message: `变更史措辞「${hit[0]}」：注释和文档只写当前语义` });
+    if (hit) findings.push({ ...at(l), message: `Change-history wording "${hit[0]}": comments and docs describe only current semantics` });
   }
   return result('history-wording', findings);
 }
@@ -60,5 +60,5 @@ export function prBodySha(ctx) {
   const shas = [...new Set(section[1].match(SHA_RE) ?? [])];
   if (shas.length === 0) return skip;
   if (shas.some((s) => ctx.head.startsWith(s))) return result('pr-body-sha', []);
-  return result('pr-body-sha', [{ file: null, line: null, message: `PR 正文测试段引用 ${shas.join(', ')}，HEAD 是 ${ctx.head.slice(0, 7)}：重跑验证并更新` }]);
+  return result('pr-body-sha', [{ file: null, line: null, message: `The PR body test section cites ${shas.join(', ')}, but HEAD is ${ctx.head.slice(0, 7)}: rerun the verification and update it` }]);
 }

@@ -16,13 +16,13 @@ for (const key of CORE_READERS) {
 
 test('test-strength mutates only in a throwaway worktree and always cleans up', () => {
   const text = read('test-strength.md');
-  for (const lit of ['git worktree add', 'git worktree remove --force', '无论成败', '{files}', 'notRun']) assert.ok(text.includes(lit), lit);
+  for (const lit of ['git worktree add', 'git worktree remove --force', 'succeeds or fails', '{files}', 'notRun']) assert.ok(text.includes(lit), lit);
 });
 
 test('verifier has the six output sections, the nit cap and keeps check results', () => {
   const text = read('verifier.md');
-  for (const h of ['### Important', '### Nit', '### Pre-existing', '### 待作者确认', '### 未能执行', '### 未覆盖']) assert.ok(text.includes(h), h);
-  assert.ok(text.includes('最多 5 条'));
+  for (const h of ['### Important', '### Nit', '### Pre-existing', '### Needs author input', '### Not run', '### Not covered']) assert.ok(text.includes(h), h);
+  assert.ok(text.includes('at most 5'));
   assert.ok(text.includes('design-scope'));
   assert.ok(text.includes('checks.mjs'));
 });

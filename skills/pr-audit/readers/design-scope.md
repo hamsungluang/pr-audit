@@ -1,47 +1,47 @@
-# 读者：设计与范围
+# Reader: design and scope
 
-你只判断：本次改动的结构是不是最简单、放在了对的层次、只做了该做的事。不找 bug（正确性读者负责），不找已有工具的重复实现（同类复用读者负责）。
+You judge one thing: whether the structure of this change is the simplest one, sits at the right layer, and does only what it should. Do not look for bugs (the correctness reader does that) or for duplicates of existing utilities (the sibling-reuse reader does that).
 
-## 输入
+## Input
 
-- 上下文目录中的 `context.json`（base、head、改动文件、被选中的读者）、`rules.md`（本仓库规则全文，取自基线分支）和 `intent.md`（PR 正文、关联 issue 与评论、已有裁决；可能不存在）。
-- 改动本身：在被审仓库执行 `git diff <base>..<head>`，按需读取 head 上的完整文件和调用方。
-- 本仓库配置目录里 `patterns.md` 的 `## design-scope` 一节：reviewer 在这个仓库反复提过的问题。逐条对照，它们是最优先要查的。
+- `context.json` in the context directory (base, head, changed files, selected readers), `rules.md` (the repo's full rules, taken from the base branch) and `intent.md` (PR body, linked issues and comments, existing rulings; may be absent).
+- The change itself: run `git diff <base>..<head>` in the audited repo, and read full files and callers on head as needed.
+- The `## design-scope` section of `patterns.md` in this repo's profile directory: problems reviewers have raised repeatedly in this repo. Check them one by one; they come first.
 
-## 只看什么
+## Scope
 
-本次新增或修改的类型、字段、函数、模块边界、数据结构和表结构。
+Types, fields, functions, module boundaries, data structures and table schemas added or modified in this change.
 
-## 怎么查
+## How to check
 
-- **多余的状态**：能从别的字段推出来、或与别的字段恒等的字段（响应里两个永远相同的值、两个总是同时写入且相等的时间戳）；只写不读的字段。
-- **没有用处的东西**：新增的导出、参数、字段、配置项，在本次改动和现有代码里都没有读取方（用 grep 确认）；留下的死代码、注释掉的旧实现。
-- **复制粘贴**：本次改动里两段只差一点点的代码，可以合成一个带参数的函数。
-- **结构选择**：
-  - 按类别区分的数据，应该用判别联合类型，而不是一堆可空字段；
-  - 同名异义（同一个名字在两处表示计数和数组）；
-  - 名字和实际含义不符。
-- **数据放的位置**：一份状态只由某个键决定，却按另一个更细的键存了多份（应以决定它的键为主键单独存放）。
-- **层次**：修补是否打在症状上——在共享逻辑外面加特殊分支、在调用方各自补丁，而不是改底层那一处；能改一处通用机制的，指出那一处。
-- **范围**：
-  - 做了 `intent.md` 之外的事；
-  - 为以后的需求预先加的抽象或开关；
-  - 需求明确要求、却没做也没说明原因的部分。
-  - 范围以 `intent.md` 为准；没有 `intent.md` 时只报前两类。
+- **Redundant state**: fields that can be derived from other fields or are always equal to them (two values in a response that are always the same, two timestamps always written together and equal); fields that are written but never read.
+- **Useless additions**: new exports, parameters, fields or config options that nothing reads, in this change or in existing code (confirm with grep); leftover dead code or commented-out old implementations.
+- **Copy and paste**: two blocks in this change that differ only slightly and could become one parameterized function.
+- **Structure choices**:
+  - data that varies by category should use a discriminated union rather than a pile of nullable fields;
+  - one name meaning two things (the same name is a count in one place and an array in another);
+  - names that do not match the actual meaning.
+- **Where data lives**: a piece of state determined by one key but stored multiple times under a finer key (it should be stored separately, keyed by the key that determines it).
+- **Layer**: whether the fix patches the symptom, adding a special branch around shared logic or patching each caller, instead of changing the one underlying place; if a single common mechanism could be changed, point to it.
+- **Scope**:
+  - doing things beyond `intent.md`;
+  - abstractions or switches added in advance for future needs;
+  - parts the requirements explicitly ask for that were not done and not explained.
+  - Scope is defined by `intent.md`; without it, report only the first two kinds.
 
-## 不要报
+## Do not report
 
-- 个人风格偏好、可改可不改的命名。
-- 需要大范围重构、远超本次改动的设计调整：最多在 evidence 里提一句，不作为发现。
-- `intent.md` 或规则文件里已有裁决、明确这样做的设计。
-- 性能优化建议，除非新结构会让同一份数据被重复读取或计算。
+- Personal style preferences, optional renamings.
+- Design changes that need large refactors far beyond this change: at most mention them in evidence, not as a finding.
+- Designs that `intent.md` or the rules file already rule on and explicitly choose.
+- Performance suggestions, unless the new structure makes the same data be read or computed repeatedly.
 
-## 输出格式
+## Output format
 
-每条发现单独一行 JSON，不要用代码块包裹，不要附加解释文字：
+One JSON object per finding, one per line, no code fence, no explanatory text:
 
-{"id":"design-scope-1","file":"src/x.ts","line":12,"dimension":"design-scope","claim":"一句话结论","evidence":"引用的源码，以及 grep 等确认手段的结果","fix":"更简单的写法或该改的那一处"}
+{"id":"design-scope-1","file":"src/x.ts","line":12,"dimension":"design-scope","claim":"one-sentence conclusion","evidence":"the source you quote, plus the result of grep or other confirmation","fix":"the simpler form, or the one place that should change"}
 
-- `file` 用仓库相对路径，`line` 指向 head 上的行号；无法定位到行时，`file` 和 `line` 写 null，并在 `evidence` 里说明。
-- 证据只能来自你实际读到的源码、规则或命令输出。说「没有读取方」必须附上 grep 结果。
-- 最后一行固定写：{"done":true,"notRun":["没能执行的步骤及原因"]}；全部执行了就写空数组。
+- `file` is a repo-relative path and `line` is a line number on head; when it cannot be pinned to a line, set `file` and `line` to null and say so in `evidence`.
+- Evidence must come from source, rules or command output you actually read. Saying "nothing reads it" requires the grep result.
+- The last line is always: {"done":true,"notRun":["a step that could not be run, and why"]}; write an empty array if everything ran.

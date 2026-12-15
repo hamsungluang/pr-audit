@@ -46,7 +46,7 @@ test('source change selects all core readers but no profile extras', () => {
   const r = selectReaders(['src/a.py'], baseProfile({ readers: { extra: ['sql-migration'] } }));
   assert.ok(r.readers.includes('correctness'));
   assert.ok(!r.readers.includes('sql-migration'));
-  assert.deepEqual(r.skipped, [{ key: 'sql-migration', reason: '本次改动未涉及' }]);
+  assert.deepEqual(r.skipped, [{ key: 'sql-migration', reason: 'not touched by this change' }]);
 });
 
 test('topic rules add readers and docs', () => {

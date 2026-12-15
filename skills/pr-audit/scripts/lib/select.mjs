@@ -51,6 +51,6 @@ export function selectReaders(paths, profile) {
   return {
     readers: all.filter((r) => chosen.has(r)),
     docs: [...docs],
-    skipped: all.filter((r) => !chosen.has(r)).map((key) => ({ key, reason: '本次改动未涉及' })),
+    skipped: all.filter((r) => !chosen.has(r)).map((key) => ({ key, reason: 'not touched by this change' })),
   };
 }

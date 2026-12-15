@@ -1,11 +1,11 @@
-# 读者：extra
+# Reader: extra
 
-## 输入
+## Input
 
-## 只看什么
+## Scope
 
-## 怎么查
+## How to check
 
-## 不要报
+## Do not report
 
-## 输出格式
+## Output format

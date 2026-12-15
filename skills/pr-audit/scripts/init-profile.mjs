@@ -77,12 +77,12 @@ function main() {
   mkdirSync(values.out, { recursive: true });
   writeFileSync(join(values.out, 'profile.json'), JSON.stringify(profile, null, 2) + '\n');
 
-  notes.push(`仓库：${slug}（${profile.gitea.host}），基线分支：${profile.baseBranch}`);
-  notes.push(`规则文件：${profile.rulesFiles.join('、') || '（未找到 AGENTS.md / CLAUDE.md）'}`);
-  notes.push(runner ? `测试命令：${test.focused}（识别为 ${runner}）` : '⚠ 测试命令：TODO —— 没识别出测试框架，请手动填写 test.focused 和 test.setup，否则变异实测无法运行');
-  notes.push(`启用的检查：${Object.keys(checks).join('、')}`);
-  notes.push('history-wording 默认未启用：如果规则文件禁止在注释里写变更史，请在 checks 中加上它并填写 patterns');
-  notes.push('topicRules、readers.extra 为空：仓库专有的规则文档映射和专有读者需要手动补充');
+  notes.push(`Repository: ${slug} (${profile.gitea.host}), base branch: ${profile.baseBranch}`);
+  notes.push(`Rules files: ${profile.rulesFiles.join(', ') || '(no AGENTS.md / CLAUDE.md found)'}`);
+  notes.push(runner ? `Test command: ${test.focused} (detected as ${runner})` : '⚠ Test command: TODO - no test framework detected; fill in test.focused and test.setup manually, otherwise mutation testing cannot run');
+  notes.push(`Enabled checks: ${Object.keys(checks).join(', ')}`);
+  notes.push('history-wording is not enabled by default: if the rules files forbid change-history wording in comments, add it to checks and fill in patterns');
+  notes.push('topicRules and readers.extra are empty: add the repo-specific rules-doc mapping and repo-specific readers manually');
   process.stdout.write(notes.join('\n') + '\n');
 }
 
