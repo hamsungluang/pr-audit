@@ -56,7 +56,7 @@ After the verifier returns, and whenever the flow is interrupted at any step, ru
 
 ### Output
 
-Write the header first: profile key, `base..head` (short sha), number of changed files, `baseNote` (if any), skipped readers and reasons, and the status of each stage 1 check. Then give the verifier's seven sections as they are: Important, Nit, CI will also report, Pre-existing, Needs author input, Not run, Not covered. Write the final report in the user's language.
+Give the verifier's report as it is: verdict, the action groups, then "Run info" at the end. Add to "Run info" the profile key, `base..head` (short sha), number of changed files, `baseNote` (if any) and the status of each stage 1 check. The whole report is in the user's language. When the user asks about an entry, answer from its evidence in `<tmp>/evidence.md`.
 
 ## Related skills
 
