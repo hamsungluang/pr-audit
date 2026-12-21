@@ -63,16 +63,6 @@ test('a dimension without a patterns section fails', () => {
   assert.match(r.stdout, /correctness/);
 });
 
-test('--require-round1 fails when round-1 rows disagree on commitId', () => {
-  const { dir, p } = copy();
-  edit(p('findings.jsonl'), (s) => s.replace(/("fid":"F2".*?)/, '$1').replace(/"commitId":"a{40}"(?=,"fid":"F2")/, `"commitId":"${'b'.repeat(40)}"`));
-  const r = lint(dir, ['--require-round1', '1']);
-  assert.equal(r.status, 1);
-  assert.match(r.stdout, /commitId/);
-  assert.equal(lint(FIXTURE, ['--require-round1', '1']).status, 0);
-  assert.equal(lint(FIXTURE, ['--require-round1', '2']).status, 1);
-});
-
 test('--key limits linting to one profile', () => {
   const r = lint(FIXTURE, ['--key', 'acme__demo']);
   assert.equal(r.status, 0);

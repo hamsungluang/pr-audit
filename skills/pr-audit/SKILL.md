@@ -62,11 +62,10 @@ Give the verifier's report as it is: verdict, the action groups, then "Run info"
 
 - `init` (`/pr-audit:init`): generate a profile for a new repo.
 - `learn` (`/pr-audit:learn <PR number>`): add a real review to the checklist.
-- `backtest` (`/pr-audit:backtest <PR number>`): measure recall against a historical PR.
 - `plan-review` (`/pr-audit:plan-review [file]`): check a spec or plan against DRY, YAGNI, KISS and the Boy Scout Rule before writing code.
 
 ## Hard constraints
 
-- Read-only on the audited repo: do not change the author's working tree or the main checkout; mutation testing and backtests happen only in temporary worktrees under `<tmp>`, deleted after use.
+- Read-only on the audited repo: do not change the author's working tree or the main checkout; mutation testing happens only in temporary worktrees under `<tmp>`, deleted after use.
 - Gitea is read-only: write no comments, reviews or labels. Audit results are printed in the conversation only.
 - Never modify code automatically; the author decides what to change after reading the checklist.

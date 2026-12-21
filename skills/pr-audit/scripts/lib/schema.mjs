@@ -15,14 +15,11 @@ export function validateFinding(obj, dimensions) {
   req('pr', isNum(obj.pr), 'number required');
   req('reviewId', isNum(obj.reviewId), 'number required');
   req('reviewer', isStr(obj.reviewer), 'non-empty string required');
-  req('round', isNum(obj.round) && obj.round >= 1, 'number >= 1 required');
-  req('commitId', typeof obj.commitId === 'string' && /^[0-9a-f]{40}$/.test(obj.commitId), '40-char hex required');
   req('fid', isStr(obj.fid), 'non-empty string required');
   req('dimension', dimensions.includes(obj.dimension), `one of ${dimensions.join(', ')}`);
   req('severity', SEVERITIES.includes(obj.severity), `one of ${SEVERITIES.join(', ')}`);
   req('summary', isStr(obj.summary), 'non-empty string required');
   req('url', typeof obj.url === 'string' && obj.url.startsWith('https://'), 'https:// URL required');
-  req('excludeFromRecall', typeof obj.excludeFromRecall === 'boolean', 'boolean required');
   return errs;
 }
 

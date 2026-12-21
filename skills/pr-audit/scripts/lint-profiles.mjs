@@ -8,7 +8,7 @@ import { validateProfile } from './lib/profile.mjs';
 import { CORE_DIMENSIONS, CORE_READERS, READER_HEADINGS, readFindings } from './lib/schema.mjs';
 
 /** @returns {{issues: string[], stats: string}} */
-export function lintProfile(dir, { requireRound1 = [] } = {}) {
+export function lintProfile(dir) {
   const issues = [];
   const file = join(dir, 'profile.json');
   if (!existsSync(file)) return { issues: ['profile.json missing'], stats: '' };
@@ -52,24 +52,17 @@ export function lintProfile(dir, { requireRound1 = [] } = {}) {
     }
   }
 
-  for (const pr of requireRound1) {
-    const rows = findings.filter((f) => f.pr === pr && f.round === 1);
-    if (rows.length === 0) issues.push(`PR ${pr}: no round-1 findings`);
-    else if (new Set(rows.map((f) => f.commitId)).size > 1) issues.push(`PR ${pr}: round-1 rows disagree on commitId`);
-  }
-
   const perDim = dimensions.map((d) => `${d}=${findings.filter((f) => f.dimension === d).length}`).join(' ');
   return { issues, stats: `rows ${findings.length}, PRs ${prs.size}; ${perDim}` };
 }
 
 function main() {
-  const { values } = parseArgs({ options: { profiles: { type: 'string' }, key: { type: 'string' }, 'require-round1': { type: 'string' } } });
+  const { values } = parseArgs({ options: { profiles: { type: 'string' }, key: { type: 'string' } } });
   const root = values.profiles ?? profilesDir();
-  const requireRound1 = values['require-round1'] ? values['require-round1'].split(',').map(Number) : [];
   const keys = values.key ? [values.key] : (existsSync(root) ? readdirSync(root).filter((k) => existsSync(join(root, k, 'profile.json'))) : []);
   let failed = false;
   for (const key of keys) {
-    const { issues, stats } = lintProfile(join(root, key), { requireRound1 });
+    const { issues, stats } = lintProfile(join(root, key));
     console.log(`${issues.length ? '✖' : '✔'} ${key}  ${stats}`);
     for (const i of issues) console.log(`  - ${i}`);
     if (issues.length) failed = true;

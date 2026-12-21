@@ -6,8 +6,8 @@ import test from 'node:test';
 import { CORE_DIMENSIONS, CORE_READERS, readFindings, validateFinding } from '../skills/pr-audit/scripts/lib/schema.mjs';
 
 const good = {
-  pr: 3477, reviewId: 10, reviewer: 'r', round: 1, commitId: 'a'.repeat(40), fid: 'F1',
-  dimension: 'text-impl', severity: 'must', summary: 's', url: 'https://x/y', excludeFromRecall: false,
+  pr: 3477, reviewId: 10, reviewer: 'r', fid: 'F1',
+  dimension: 'text-impl', severity: 'must', summary: 's', url: 'https://x/y',
 };
 
 test('core readers are the core dimensions minus design-scope', () => {
@@ -19,8 +19,8 @@ test('a well-formed finding has no errors', () => {
 });
 
 test('each malformed field is named in an error', () => {
-  const { commitId, ...noCommit } = good;
-  for (const [obj, field] of [[noCommit, 'commitId'], [{ ...good, dimension: 'style' }, 'dimension'], [{ ...good, fid: '' }, 'fid']]) {
+  const { reviewer, ...noReviewer } = good;
+  for (const [obj, field] of [[noReviewer, 'reviewer'], [{ ...good, dimension: 'style' }, 'dimension'], [{ ...good, fid: '' }, 'fid']]) {
     const errs = validateFinding(obj, CORE_DIMENSIONS);
     assert.equal(errs.length, 1, JSON.stringify(errs));
     assert.match(errs[0], new RegExp(field));

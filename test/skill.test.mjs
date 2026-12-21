@@ -21,11 +21,11 @@ test('every referenced reader and script exists', () => {
 });
 
 test('skill covers related skills, the no-change exit, read-only rule and the data dir', () => {
-  for (const lit of ['/pr-audit:init', '/pr-audit:learn', '/pr-audit:backtest', 'noChanges', 'read-only', 'PR_AUDIT_HOME', 'whether it succeeds or fails']) assert.ok(skill.includes(lit), lit);
+  for (const lit of ['/pr-audit:init', '/pr-audit:learn', '/pr-audit:plan-review', 'noChanges', 'read-only', 'PR_AUDIT_HOME', 'whether it succeeds or fails']) assert.ok(skill.includes(lit), lit);
 });
 
-test('init, learn and backtest are skills whose script references exist', () => {
-  for (const name of ['init', 'learn', 'backtest', 'plan-review']) {
+test('init, learn and plan-review are skills whose script references exist', () => {
+  for (const name of ['init', 'learn', 'plan-review']) {
     const text = readFileSync(root + `skills/${name}/SKILL.md`, 'utf8');
     assert.match(text, new RegExp(`^name: ${name}$`, 'm'));
     for (const m of text.matchAll(/<skill>\/(scripts\/[\w./-]+\.mjs)/g)) assert.ok(existsSync(skillDir + m[1]), `${name}: missing ${m[1]}`);
