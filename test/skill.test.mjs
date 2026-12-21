@@ -25,7 +25,7 @@ test('skill covers related skills, the no-change exit, read-only rule and the da
 });
 
 test('init, learn and backtest are skills whose script references exist', () => {
-  for (const name of ['init', 'learn', 'backtest']) {
+  for (const name of ['init', 'learn', 'backtest', 'plan-review']) {
     const text = readFileSync(root + `skills/${name}/SKILL.md`, 'utf8');
     assert.match(text, new RegExp(`^name: ${name}$`, 'm'));
     for (const m of text.matchAll(/<skill>\/(scripts\/[\w./-]+\.mjs)/g)) assert.ok(existsSync(skillDir + m[1]), `${name}: missing ${m[1]}`);

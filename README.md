@@ -49,9 +49,10 @@ It is recommended to make `$PR_AUDIT_HOME` a separate private git repo for backu
 - **Self-review before pushing**: on a feature branch run `/pr-audit:pr-audit [PR number]`, or just say "self-review" (「自审」).
 - **Add a real review to the checklist**: `/pr-audit:learn <PR number>`.
 - **Measure recall against a historical PR**: `/pr-audit:backtest <PR number>`.
+- **Check a spec or plan before coding**: `/pr-audit:plan-review [file]` reviews it against DRY, YAGNI, KISS and the Boy Scout Rule, searching the codebase for what already exists. Without a file it takes the newest spec or plan under `.superpowers/` or `docs/superpowers/`.
 - **Lint profiles**: `node skills/pr-audit/scripts/lint-profiles.mjs [--key <owner>__<repo>]`.
 
-In Codex the same four skills are listed under the plugin; call them by name (for example `pr-audit:init`).
+In Codex the same five skills are listed under the plugin; call them by name (for example `pr-audit:init`).
 
 ## Development
 

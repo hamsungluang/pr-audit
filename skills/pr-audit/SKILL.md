@@ -63,6 +63,7 @@ Write the header first: profile key, `base..head` (short sha), number of changed
 - `init` (`/pr-audit:init`): generate a profile for a new repo.
 - `learn` (`/pr-audit:learn <PR number>`): add a real review to the checklist.
 - `backtest` (`/pr-audit:backtest <PR number>`): measure recall against a historical PR.
+- `plan-review` (`/pr-audit:plan-review [file]`): check a spec or plan against DRY, YAGNI, KISS and the Boy Scout Rule before writing code.
 
 ## Hard constraints
 
