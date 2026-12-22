@@ -10,7 +10,7 @@ Run a per-dimension self-review of the current repo before pushing. Results are 
 ## Paths and data
 
 - The directory containing this file is called `<skill>`: scripts are in `<skill>/scripts/`, the generic readers in `<skill>/readers/`.
-- The user data root is `$PR_AUDIT_HOME` (`~/.config/pr-audit` when unset). Each repo's profile lives in `$PR_AUDIT_HOME/profiles/<owner>__<repo>/`: `profile.json`, `patterns.md`, and optional `findings.jsonl` and `readers/*.md`.
+- The user data root is `$PR_AUDIT_HOME` (`~/.config/pr-audit` when unset). Each repo's profile lives in `$PR_AUDIT_HOME/profiles/<owner>__<repo>/`: `profile.json`, `patterns.md`, and optional `findings.jsonl`, `learned.txt` and `readers/*.md`.
 - Profiles and data may only be written to `$PR_AUDIT_HOME`, never into `<skill>`: a plugin update would overwrite them.
 - Scripts run on Node >= 24; when `node` is not on PATH, use the absolute path of a version installed by nvm or similar.
 - Temporary directory: when the environment variable `CLAUDE_JOB_DIR` exists use `$CLAUDE_JOB_DIR/tmp/pr-audit-<timestamp>`, otherwise use `mktemp -d`. It is called `<tmp>` below.
@@ -61,7 +61,7 @@ Give the verifier's report as it is: verdict, the action groups, then "Run info"
 ## Related skills
 
 - `init` (`/pr-audit:init`): generate a profile for a new repo.
-- `learn` (`/pr-audit:learn <PR number>`): add a real review to the checklist.
+- `learn` (`/pr-audit:learn [PR number]`): add real reviews to the checklist; without a number it picks recent merged PRs not learned yet.
 - `plan-review` (`/pr-audit:plan-review [file]`): check a spec or plan against DRY, YAGNI, KISS and the Boy Scout Rule before writing code.
 
 ## Hard constraints

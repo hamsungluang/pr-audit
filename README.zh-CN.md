@@ -38,6 +38,7 @@ $PR_AUDIT_HOME/profiles/<owner>__<repo>/
   profile.json     # 基线分支、规则文件、测试命令、开启的检查、仓库专有读者
   patterns.md      # reviewer 常提问题的清单，每个维度一节
   findings.jsonl   # 过去 review 的逐条数据（learn 使用）
+  learned.txt      # 已经学过的 PR 号，每行一个，没学到东西的也记
   readers/*.md     # 仓库专有读者（可选）
 ```
 
@@ -47,7 +48,7 @@ $PR_AUDIT_HOME/profiles/<owner>__<repo>/
 
 - **在新仓库第一次使用**：在仓库里运行 `/pr-audit:init`。生成的配置草稿要你确认后才会写入。
 - **推送前自审**：在功能分支上运行 `/pr-audit:pr-audit [PR 号]`，或者直接说「自审」。
-- **把一次真实 review 补进清单**：`/pr-audit:learn <PR 号>`。
+- **把真实 review 补进清单**：`/pr-audit:learn <PR 号>`；不带 PR 号时，自动挑最近合并、有 review、还没学过的 PR，最多 10 个，先给你确认清单。
 - **写代码前审 spec 或 plan**：`/pr-audit:plan-review [文件]` 按 DRY、YAGNI、KISS 和 Boy Scout 原则审查，并在代码库里搜索要新建的东西是否已经存在。不带文件时，取 `.superpowers/` 或 `docs/superpowers/` 下最新的 spec 或 plan。
 - **校验配置格式**：`node skills/pr-audit/scripts/lint-profiles.mjs [--key <owner>__<repo>]`。
 
