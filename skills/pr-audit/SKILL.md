@@ -56,7 +56,7 @@ After the verifier returns, and whenever the flow is interrupted at any step, ru
 
 ### Output
 
-Give the verifier's report as it is: verdict, the action groups, then "Run info" at the end. Add to "Run info" the profile key, `base..head` (short sha), number of changed files, `baseNote` (if any) and the status of each stage 1 check. The whole report is in the user's language. When the user asks about an entry, answer from its evidence in `<tmp>/evidence.md`.
+Give the verifier's report as it is: verdict, the action groups, then "Run info" at the end. Add to "Run info" the profile key, `base..head` (short sha), number of changed files, `baseNote` (if any) and the status of each stage 1 check. Also add to "Run info" a "Profile may be out of date" line for each entry of `profileDrift` in `context.json` and for each test-strength `notRun` item that starts with "test setup failed:" or "test command failed:" (the `test` commands in `profile.json` may need updating), each with its suggested change. After the report, offer to apply those changes; only after the user agrees, edit `profile.json` in the profile directory, run `lint-profiles.mjs --key <key>`, and commit when `$PR_AUDIT_HOME` is a git repo. The whole report is in the user's language. When the user asks about an entry, answer from its evidence in `<tmp>/evidence.md`.
 
 ## Related skills
 

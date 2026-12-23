@@ -6,7 +6,7 @@
     {
       "name": "pr-audit",
       "description": "Multi-reader pre-push PR self-review with per-repository profiles.",
-      "version": "0.1.11",
+      "version": "0.1.12",
       "source": "./"
     }
   ]

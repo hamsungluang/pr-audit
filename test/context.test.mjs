@@ -108,6 +108,20 @@ test('rules.md concatenates docs read from origin base branch', () => {
   assert.doesNotMatch(rules, /LOCAL-EDIT/);
 });
 
+test('profileDrift reports missing listed docs and unlisted linked docs on the base branch', () => {
+  const r = makeRepo();
+  r.setOriginRef('develop', r.commit({
+    'AGENTS.md': 'See [api](docs/api.md), [ignored](docs/old.md), [web](https://x.dev/a.md) and @docs/new.md\n',
+    'docs/api.md': 'a\n', 'docs/old.md': 'o\n', 'docs/new.md': 'n\n',
+  }, 'docs: rules'));
+  r.branch('feat/x');
+  r.commit({ 'src/a.ts': 'x\n' }, 'feat: a');
+  const profile = baseProfile({ rulesFiles: ['AGENTS.md', 'docs/gone.md'], topicRules: [{ globs: ['src/**'], docs: ['docs/api.md'], readers: [] }], ignoredDocs: ['docs/old.md'] });
+  const { out } = runCli(r.dir, profilesWith(profile));
+  const { profileDrift } = JSON.parse(readFileSync(join(out, 'context.json'), 'utf8'));
+  assert.deepEqual(profileDrift.map((d) => [d.kind, d.path]), [['missing-rule-doc', 'docs/gone.md'], ['unlisted-rule-doc', 'docs/new.md']]);
+});
+
 test('missing profile exits 3 pointing at init', () => {
   const r = makeRepo({ remote: 'https://h/acme/unknown.git' });
   const { p } = runCli(r.dir, profilesWith(baseProfile()));

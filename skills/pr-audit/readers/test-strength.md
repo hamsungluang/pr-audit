@@ -19,7 +19,7 @@ You judge one thing: whether the tests in this change would turn red if the code
 
 1. Use the `<tmp>` directory the dispatcher gave you (one per audit); do not pick another directory.
 2. Run `git worktree add <tmp>/mut <head>`; from then on all modifications happen only inside `<tmp>/mut`, never in the author's working tree.
-3. In `<tmp>/mut`, run the commands in the profile's `test.setup` in order to prepare dependencies. If that fails, write the reason into `notRun` and skip to part 2.
+3. In `<tmp>/mut`, run the commands in the profile's `test.setup` in order to prepare dependencies. If that fails, write the reason into `notRun`, starting with "test setup failed:" and quoting the error, and skip to part 2. When the focused test command itself cannot start (command or script not found, wrong path), write it the same way, starting with "test command failed:".
 4. Pick at most 8 mutation points from the key changed lines, changing one place at a time: swap two parameters of the same type; swap `<=` with `<`, `>=` with `>`; swap the values of two fields or columns; delete a filter condition or where clause; change the tiebreak key of a sort; replace a returned null with 0 or an empty array.
 5. For each mutation, run the profile's `test.focused`, replacing `{files}` with the test files related to the changed file (the same-named spec, tests that reference it). Record the result, then restore with `git -C <tmp>/mut checkout -- .` before the next one.
 6. If the tests stay all green after a mutation, that is a finding: state which line you changed, how, and which tests ran and stayed green.

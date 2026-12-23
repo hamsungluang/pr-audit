@@ -2,6 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { profileDrift } from './lib/drift.mjs';
 import { collectDiff, git } from './lib/git.mjs';
 import { profilesDir } from './lib/home.mjs';
 import { AmbiguousProfileError, NoProfileError, resolveProfile } from './lib/profile.mjs';
@@ -11,7 +12,7 @@ const refExists = (repo, ref) => { try { git(repo, ['rev-parse', '--verify', '--
 
 /** Merge-base to review from: the PR's target branch when it is on origin, else the profile base branch. */
 export function resolveBase(repo, baseBranch, prBase) {
-  if (!refExists(repo, `refs/remotes/origin/${baseBranch}`)) throw Object.assign(new Error(`run git fetch origin ${baseBranch} first`), { exitCode: 2 });
+  if (!refExists(repo, `refs/remotes/origin/${baseBranch}`)) throw Object.assign(new Error(`origin/${baseBranch} not found: run git fetch origin ${baseBranch} first; if the repo's base branch was renamed, update baseBranch in profile.json`), { exitCode: 2 });
   let target = baseBranch;
   let note = null;
   if (prBase && prBase !== baseBranch) {
@@ -41,7 +42,8 @@ function main() {
   const noChanges = files.length === 0;
   const sel = noChanges ? { readers: [], docs: [], skipped: [] } : selectReaders(files.map((f) => f.path), profile);
   mkdirSync(values.out, { recursive: true });
-  const context = { profileKey: key, base, head, baseNote: note, noChanges, files, readers: sel.readers, docs: sel.docs, skipped: sel.skipped };
+  const drift = profileDrift(values.repo, `origin/${profile.baseBranch}`, profile);
+  const context = { profileKey: key, base, head, baseNote: note, noChanges, files, readers: sel.readers, docs: sel.docs, skipped: sel.skipped, profileDrift: drift };
   writeFileSync(join(values.out, 'context.json'), JSON.stringify(context, null, 2) + '\n');
   const rules = sel.docs.map((path) => {
     try { return `<!-- ${path} -->\n${git(values.repo, ['show', `origin/${profile.baseBranch}:${path}`])}`; } catch { return null; }

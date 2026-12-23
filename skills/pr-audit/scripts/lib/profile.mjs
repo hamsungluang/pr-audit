@@ -22,6 +22,7 @@ export function validateProfile(p) {
   req('checks', p.checks && typeof p.checks === 'object' && !Array.isArray(p.checks), 'object required');
   req('readers.extra', p.readers && strArr(p.readers.extra), 'string list required');
   if (p.dimensions !== undefined) req('dimensions', strArr(p.dimensions), 'string list required');
+  if (p.ignoredDocs !== undefined) req('ignoredDocs', strArr(p.ignoredDocs), 'string list required');
   return errs;
 }
 
