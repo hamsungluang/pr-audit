@@ -1,6 +1,6 @@
 {
   "name": "pr-audit",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Multi-reader pre-push PR self-review with per-repository profiles.",
   "author": { "name": "lianghaoxing" },
   "keywords": ["code-review", "pull-request", "self-review"]

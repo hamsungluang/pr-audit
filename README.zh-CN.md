@@ -49,7 +49,7 @@ $PR_AUDIT_HOME/profiles/<owner>__<repo>/
 - **在新仓库第一次使用**：在仓库里运行 `/pr-audit:init`。生成的配置草稿要你确认后才会写入。
 - **推送前自审**：在功能分支上运行 `/pr-audit:pr-audit [PR 号]`，或者直接说「自审」。
 - **把真实 review 补进清单**：`/pr-audit:learn <PR 号>`；不带 PR 号时，自动挑最近合并、有 review、还没学过的 PR，最多 10 个，先给你确认清单。
-- **写代码前审 spec 或 plan**：`/pr-audit:plan-review [文件]` 按 DRY、YAGNI、KISS 和 Boy Scout 原则审查，并在代码库里搜索要新建的东西是否已经存在。不带文件时，取 `.superpowers/` 或 `docs/superpowers/` 下最新的 spec 或 plan。
+- **写代码前审 spec 或 plan**：`/pr-audit:plan-review [文件]` 审设计合理性（需求是否覆盖、失败和边界情况、数据模型、是否和兄弟模块一致、迁移与兼容风险；已经裁决的设计也照审），并按 DRY、YAGNI、KISS 和 Boy Scout 原则检查，在代码库里搜索要新建的东西是否已经存在。不带文件时，取 `.superpowers/` 或 `docs/superpowers/` 下最新的 spec 或 plan。
 - **校验配置格式**：`node skills/pr-audit/scripts/lint-profiles.mjs [--key <owner>__<repo>]`。
 
 在 Codex 里，这四个 skill 列在插件下面，按名字调用，例如 `pr-audit:init`。

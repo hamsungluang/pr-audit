@@ -62,7 +62,7 @@ Give the verifier's report as it is: verdict, the action groups, then "Run info"
 
 - `init` (`/pr-audit:init`): generate a profile for a new repo.
 - `learn` (`/pr-audit:learn [PR number]`): add real reviews to the checklist; without a number it picks recent merged PRs not learned yet.
-- `plan-review` (`/pr-audit:plan-review [file]`): check a spec or plan against DRY, YAGNI, KISS and the Boy Scout Rule before writing code.
+- `plan-review` (`/pr-audit:plan-review [file]`): check a spec or plan before writing code: design soundness, rulings included, and DRY, YAGNI, KISS and the Boy Scout Rule.
 
 ## Hard constraints
 
